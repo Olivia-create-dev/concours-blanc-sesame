@@ -1,0 +1,2245 @@
+[
+ {
+  "matiere": "Compétences digitales",
+  "duree_min": 20,
+  "nb_questions": 20,
+  "contexte": null,
+  "questions": [
+   {
+    "numero": 1,
+    "enonce": "Que signifie l'acronyme URL ?",
+    "choix": {
+     "A": "Uniform Resource Locator",
+     "B": "Universal Remote Link",
+     "C": "Unified Routing Language",
+     "D": "User Registration Login"
+    },
+    "bonne_reponse": "A",
+    "explication": "Une URL est l'adresse unique d'une ressource sur le web."
+   },
+   {
+    "numero": 2,
+    "enonce": "Quel protocole sécurise les échanges entre un navigateur et un site web ?",
+    "choix": {
+     "A": "FTP",
+     "B": "SMTP",
+     "C": "HTTP",
+     "D": "HTTPS"
+    },
+    "bonne_reponse": "D",
+    "explication": "HTTPS chiffre les échanges grâce à TLS ; HTTP les transmet en clair."
+   },
+   {
+    "numero": 3,
+    "enonce": "Dans un tableur, quelle formule calcule la moyenne des cellules A1 à A10 ?",
+    "choix": {
+     "A": "=SOMME(A1:A10)",
+     "B": "=MOYENNE(A1:A10)",
+     "C": "=MOYENNE(A1;A10)",
+     "D": "=NB(A1:A10)"
+    },
+    "bonne_reponse": "B",
+    "explication": "Les deux-points désignent une plage ; le point-virgule ne prendrait que A1 et A10."
+   },
+   {
+    "numero": 4,
+    "enonce": "Qu'est-ce que l'hameçonnage (phishing) ?",
+    "choix": {
+     "A": "Une technique qui pousse la victime à révéler ses informations en se faisant passer pour un organisme de confiance",
+     "B": "Un logiciel qui accélère la connexion",
+     "C": "Une méthode de sauvegarde des données",
+     "D": "Un type de câble réseau"
+    },
+    "bonne_reponse": "A",
+    "explication": "Le fraudeur imite une banque, une administration ou une entreprise connue."
+   },
+   {
+    "numero": 5,
+    "enonce": "Selon le Système international, combien d'octets contient 1 kilooctet (ko) ?",
+    "choix": {
+     "A": "1 024",
+     "B": "100",
+     "C": "8",
+     "D": "1 000"
+    },
+    "bonne_reponse": "D",
+    "explication": "Le préfixe kilo vaut 1 000 ; 1 024 octets correspondent à un kibioctet (Kio)."
+   },
+   {
+    "numero": 6,
+    "enonce": "Quel règlement européen encadre la protection des données personnelles ?",
+    "choix": {
+     "A": "La norme ISO 9001",
+     "B": "Le RGPD",
+     "C": "La loi Évin",
+     "D": "Le traité de Maastricht"
+    },
+    "bonne_reponse": "B",
+    "explication": "Le Règlement général sur la protection des données s'applique dans l'UE depuis 2018."
+   },
+   {
+    "numero": 7,
+    "enonce": "Quel est le rôle principal d'un système d'exploitation ?",
+    "choix": {
+     "A": "Naviguer sur internet",
+     "B": "Protéger uniquement contre les virus",
+     "C": "Créer des sites web",
+     "D": "Gérer les ressources matérielles et faire fonctionner les logiciels"
+    },
+    "bonne_reponse": "D",
+    "explication": "Windows, macOS ou Linux font le lien entre le matériel et les applications."
+   },
+   {
+    "numero": 8,
+    "enonce": "Que désigne le cloud computing ?",
+    "choix": {
+     "A": "Une technique de prévision météo",
+     "B": "L'utilisation de ressources informatiques (stockage, calcul) accessibles à distance via internet",
+     "C": "Un format d'image compressé",
+     "D": "Un type de processeur"
+    },
+    "bonne_reponse": "B",
+    "explication": "Les données et les traitements sont hébergés sur des serveurs distants."
+   },
+   {
+    "numero": 9,
+    "enonce": "Lequel de ces mots de passe est le plus robuste ?",
+    "choix": {
+     "A": "T7#qLm!9vR2&",
+     "B": "azerty123",
+     "C": "MonChien2008",
+     "D": "password"
+    },
+    "bonne_reponse": "A",
+    "explication": "Il est long, aléatoire et mélange majuscules, minuscules, chiffres et symboles."
+   },
+   {
+    "numero": 10,
+    "enonce": "Que désigne l'expression « IA générative » ?",
+    "choix": {
+     "A": "Une IA qui produit de l'électricité",
+     "B": "Une IA capable de produire de nouveaux contenus (texte, image, son) à partir de ses données d'apprentissage",
+     "C": "Un robot industriel",
+     "D": "Un logiciel de calcul uniquement"
+    },
+    "bonne_reponse": "B",
+    "explication": "ChatGPT ou Claude sont des exemples d'IA générative de texte."
+   },
+   {
+    "numero": 11,
+    "enonce": "En HTML, quelle balise crée un lien hypertexte ?",
+    "choix": {
+     "A": "<link>",
+     "B": "<href>",
+     "C": "<a>",
+     "D": "<p>"
+    },
+    "bonne_reponse": "C",
+    "explication": "La balise <a> avec l'attribut href crée un lien ; <link> sert à relier une feuille de style."
+   },
+   {
+    "numero": 12,
+    "enonce": "Qu'est-ce qu'un cookie sur un site web ?",
+    "choix": {
+     "A": "Un virus informatique",
+     "B": "Une publicité animée",
+     "C": "Un moteur de recherche",
+     "D": "Un petit fichier enregistré par le navigateur pour mémoriser des informations de navigation"
+    },
+    "bonne_reponse": "D",
+    "explication": "Il sert par exemple à garder une session ouverte ou un panier."
+   },
+   {
+    "numero": 13,
+    "enonce": "À quoi sert l'authentification à deux facteurs ?",
+    "choix": {
+     "A": "À renforcer la sécurité d'un compte en demandant une seconde preuve d'identité en plus du mot de passe",
+     "B": "À partager un compte entre deux personnes",
+     "C": "À doubler la vitesse de connexion",
+     "D": "À supprimer le mot de passe"
+    },
+    "bonne_reponse": "A",
+    "explication": "La seconde preuve peut être un code reçu par SMS ou une application."
+   },
+   {
+    "numero": 14,
+    "enonce": "Quelle extension correspond à un fichier image ?",
+    "choix": {
+     "A": ".png",
+     "B": ".docx",
+     "C": ".mp3",
+     "D": ".csv"
+    },
+    "bonne_reponse": "A",
+    "explication": ".docx est un document texte, .mp3 un fichier audio, .csv un tableau de données."
+   },
+   {
+    "numero": 15,
+    "enonce": "Que signifie « open source » pour un logiciel ?",
+    "choix": {
+     "A": "Il est forcément payant",
+     "B": "Il fonctionne sans internet",
+     "C": "Son code source est accessible, modifiable et redistribuable selon sa licence",
+     "D": "Il est développé par l'État"
+    },
+    "bonne_reponse": "C",
+    "explication": "Firefox et Linux sont des logiciels open source."
+   },
+   {
+    "numero": 16,
+    "enonce": "Combien de valeurs différentes peut-on coder avec 8 bits ?",
+    "choix": {
+     "A": "8",
+     "B": "64",
+     "C": "256",
+     "D": "128"
+    },
+    "bonne_reponse": "C",
+    "explication": "Chaque bit a 2 valeurs possibles : 2 puissance 8 = 256."
+   },
+   {
+    "numero": 17,
+    "enonce": "Qu'est-ce qu'un bug informatique ?",
+    "choix": {
+     "A": "Un composant électronique",
+     "B": "Un logiciel de sécurité",
+     "C": "Une erreur dans un programme qui provoque un comportement inattendu",
+     "D": "Un format de fichier"
+    },
+    "bonne_reponse": "C",
+    "explication": "Le travail de correction s'appelle le débogage."
+   },
+   {
+    "numero": 18,
+    "enonce": "À quoi sert un VPN ?",
+    "choix": {
+     "A": "À recharger la batterie plus vite",
+     "B": "À augmenter la mémoire vive",
+     "C": "À imprimer à distance",
+     "D": "À créer une connexion chiffrée entre l'appareil et un serveur distant"
+    },
+    "bonne_reponse": "D",
+    "explication": "Il protège les échanges sur un réseau public et masque l'adresse IP d'origine."
+   },
+   {
+    "numero": 19,
+    "enonce": "Dans un moteur de recherche, que permettent les guillemets autour d'une expression ?",
+    "choix": {
+     "A": "D'exclure l'expression des résultats",
+     "B": "De rechercher l'expression exacte",
+     "C": "De traduire l'expression",
+     "D": "De trier les résultats par date"
+    },
+    "bonne_reponse": "B",
+    "explication": "Les mots sont alors cherchés ensemble et dans cet ordre."
+   },
+   {
+    "numero": 20,
+    "enonce": "Qu'appelle-t-on une « hallucination » d'une IA générative ?",
+    "choix": {
+     "A": "Une panne du serveur",
+     "B": "Une image floue",
+     "C": "Une réponse présentée comme vraie alors qu'elle est fausse ou inventée",
+     "D": "Un virus qui infecte l'IA"
+    },
+    "bonne_reponse": "C",
+    "explication": "C'est pourquoi les réponses d'une IA doivent être vérifiées."
+   }
+  ]
+ },
+ {
+  "matiere": "Enjeux contemporains",
+  "duree_min": 30,
+  "nb_questions": 40,
+  "contexte": null,
+  "questions": [
+   {
+    "numero": 1,
+    "enonce": "Quel accord international adopté en 2015 vise à limiter le réchauffement climatique nettement en dessous de 2 °C ?",
+    "choix": {
+     "A": "L'accord de Paris",
+     "B": "Le protocole de Kyoto",
+     "C": "Le traité de Rome",
+     "D": "L'accord de Schengen"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 2,
+    "enonce": "Quel organisme publie les rapports d'évaluation scientifique sur le changement climatique ?",
+    "choix": {
+     "A": "L'OMC",
+     "B": "L'OTAN",
+     "C": "Le GIEC",
+     "D": "Le FMI"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 3,
+    "enonce": "Que mesure le PIB ?",
+    "choix": {
+     "A": "Le nombre d'habitants d'un pays",
+     "B": "La dette publique d'un pays",
+     "C": "La hausse des prix",
+     "D": "La richesse produite dans un pays pendant une période donnée"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 4,
+    "enonce": "Qu'est-ce que l'inflation ?",
+    "choix": {
+     "A": "Une hausse générale et durable des prix",
+     "B": "Une baisse du chômage",
+     "C": "Une hausse des salaires uniquement",
+     "D": "Une baisse de la population"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 5,
+    "enonce": "Quelle institution conduit la politique monétaire de la zone euro ?",
+    "choix": {
+     "A": "Le Parlement européen",
+     "B": "La Cour des comptes européenne",
+     "C": "La Banque centrale européenne",
+     "D": "Le Fonds monétaire international"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 6,
+    "enonce": "Dans quelle ville se trouve le siège principal de l'ONU ?",
+    "choix": {
+     "A": "Bruxelles",
+     "B": "Paris",
+     "C": "New York",
+     "D": "Washington"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 7,
+    "enonce": "Combien de membres permanents compte le Conseil de sécurité de l'ONU ?",
+    "choix": {
+     "A": "5",
+     "B": "7",
+     "C": "10",
+     "D": "15"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 8,
+    "enonce": "Selon le rapport Brundtland (1987), qu'est-ce que le développement durable ?",
+    "choix": {
+     "A": "Une croissance économique la plus rapide possible",
+     "B": "Un développement limité aux pays riches",
+     "C": "Un développement qui répond aux besoins du présent sans compromettre ceux des générations futures",
+     "D": "Une politique de baisse des impôts"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 9,
+    "enonce": "Quel gaz contribue le plus à l'effet de serre d'origine humaine ?",
+    "choix": {
+     "A": "Le dioxygène (O2)",
+     "B": "Le diazote (N2)",
+     "C": "L'hélium",
+     "D": "Le dioxyde de carbone (CO2)"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 10,
+    "enonce": "Que désigne la transition énergétique ?",
+    "choix": {
+     "A": "La hausse du prix de l'électricité",
+     "B": "Le passage du nucléaire au charbon",
+     "C": "L'arrêt de toute production d'énergie",
+     "D": "Le passage des énergies fossiles vers des énergies bas carbone et renouvelables"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 11,
+    "enonce": "Laquelle de ces énergies est renouvelable ?",
+    "choix": {
+     "A": "Le charbon",
+     "B": "L'éolien",
+     "C": "Le gaz naturel",
+     "D": "Le pétrole"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 12,
+    "enonce": "Qu'est-ce que la mondialisation ?",
+    "choix": {
+     "A": "L'intensification des échanges de biens, de capitaux, de personnes et d'informations à l'échelle mondiale",
+     "B": "La création d'un gouvernement mondial",
+     "C": "La fermeture des frontières commerciales",
+     "D": "L'adoption d'une monnaie unique mondiale"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 13,
+    "enonce": "Quelle organisation internationale encadre les règles du commerce entre les pays ?",
+    "choix": {
+     "A": "L'OMC",
+     "B": "L'OMS",
+     "C": "L'UNESCO",
+     "D": "L'OCDE"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 14,
+    "enonce": "Que signifie le sigle ESG pour une entreprise ?",
+    "choix": {
+     "A": "Économie, sécurité et gestion",
+     "B": "Emploi, salaire et grève",
+     "C": "Environnement, social et gouvernance",
+     "D": "Export, stock et gain"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 15,
+    "enonce": "Que signifie le sigle RSE ?",
+    "choix": {
+     "A": "Réseau social d'entreprise",
+     "B": "Revenu de solidarité économique",
+     "C": "Registre des sociétés européennes",
+     "D": "Responsabilité sociétale des entreprises"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 16,
+    "enonce": "Quelle est la monnaie officielle de la Suisse ?",
+    "choix": {
+     "A": "L'euro",
+     "B": "Le franc suisse",
+     "C": "La livre sterling",
+     "D": "La couronne suisse"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 17,
+    "enonce": "Qu'est-ce qu'une start-up ?",
+    "choix": {
+     "A": "Une entreprise publique",
+     "B": "Une jeune entreprise innovante à fort potentiel de croissance",
+     "C": "Une association à but non lucratif",
+     "D": "Une grande entreprise cotée en Bourse"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 18,
+    "enonce": "Qu'appelle-t-on une fake news ?",
+    "choix": {
+     "A": "Une information exclusive",
+     "B": "Un article payant",
+     "C": "Une fausse information diffusée pour tromper",
+     "D": "Une information publiée à l'étranger"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 19,
+    "enonce": "Qu'est-ce que l'économie circulaire ?",
+    "choix": {
+     "A": "Un modèle qui cherche à réduire, réutiliser et recycler pour limiter le gaspillage des ressources",
+     "B": "Un modèle fondé sur la consommation jetable",
+     "C": "Le commerce entre pays voisins",
+     "D": "La circulation de la monnaie"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 20,
+    "enonce": "Quel objectif l'Union européenne s'est-elle fixé pour 2050 avec le Pacte vert ?",
+    "choix": {
+     "A": "La neutralité climatique",
+     "B": "La fin de toute industrie",
+     "C": "La suppression des voitures",
+     "D": "Le doublement de la production de charbon"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 21,
+    "enonce": "Que désigne le vieillissement démographique ?",
+    "choix": {
+     "A": "La baisse de l'espérance de vie",
+     "B": "La hausse du nombre de naissances",
+     "C": "L'augmentation de la part des personnes âgées dans la population",
+     "D": "L'arrivée de jeunes migrants"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 22,
+    "enonce": "Qu'est-ce que le taux de chômage ?",
+    "choix": {
+     "A": "La part des chômeurs dans la population totale",
+     "B": "La part des chômeurs dans la population active",
+     "C": "Le nombre d'emplois créés",
+     "D": "Le montant des allocations versées"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 23,
+    "enonce": "Que désigne le Brexit ?",
+    "choix": {
+     "A": "L'entrée du Royaume-Uni dans la zone euro",
+     "B": "La sortie du Royaume-Uni de l'Union européenne",
+     "C": "Un accord commercial avec les États-Unis",
+     "D": "La sortie de l'Écosse du Royaume-Uni"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 24,
+    "enonce": "En quelle année le Royaume-Uni a-t-il officiellement quitté l'Union européenne ?",
+    "choix": {
+     "A": "2016",
+     "B": "2019",
+     "C": "2021",
+     "D": "2020"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 25,
+    "enonce": "Que désigne l'ubérisation ?",
+    "choix": {
+     "A": "La nationalisation des taxis",
+     "B": "Un modèle où des plateformes numériques mettent directement en relation clients et prestataires",
+     "C": "La baisse des prix du carburant",
+     "D": "La fusion de deux entreprises"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 26,
+    "enonce": "Qu'est-ce que le télétravail ?",
+    "choix": {
+     "A": "Un travail de nuit",
+     "B": "Un travail effectué hors des locaux de l'employeur grâce aux outils numériques",
+     "C": "Un travail à l'étranger uniquement",
+     "D": "Un emploi dans les télécommunications"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 27,
+    "enonce": "Qu'est-ce qu'une cryptomonnaie ?",
+    "choix": {
+     "A": "Une monnaie numérique qui fonctionne sans banque centrale, grâce à la blockchain",
+     "B": "Une monnaie émise par la BCE",
+     "C": "Une carte bancaire sécurisée",
+     "D": "Un chèque électronique"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 28,
+    "enonce": "Qu'est-ce que la biodiversité ?",
+    "choix": {
+     "A": "Le nombre d'espèces animales en voie de disparition",
+     "B": "La culture des plantes biologiques",
+     "C": "L'étude des fossiles",
+     "D": "La diversité du vivant : espèces, gènes et écosystèmes"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 29,
+    "enonce": "Quel est le pays le plus peuplé du monde ?",
+    "choix": {
+     "A": "La Chine",
+     "B": "Les États-Unis",
+     "C": "L'Inde",
+     "D": "L'Indonésie"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 30,
+    "enonce": "Qu'est-ce que l'écoblanchiment (greenwashing) ?",
+    "choix": {
+     "A": "Le nettoyage des espaces verts",
+     "B": "Une communication trompeuse qui présente une entreprise comme plus écologique qu'elle ne l'est",
+     "C": "Une taxe sur les produits polluants",
+     "D": "Un label écologique officiel"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 31,
+    "enonce": "Que désigne l'expression soft power ?",
+    "choix": {
+     "A": "La puissance militaire d'un État",
+     "B": "Une politique d'austérité",
+     "C": "Un régime politique autoritaire",
+     "D": "La capacité d'un État à influencer par son attractivité (culture, valeurs) plutôt que par la contrainte"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 32,
+    "enonce": "Quelle organisation est une alliance militaire entre des pays d'Amérique du Nord et d'Europe ?",
+    "choix": {
+     "A": "L'ONU",
+     "B": "L'OPEP",
+     "C": "L'OTAN",
+     "D": "Le G20"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 33,
+    "enonce": "Que signifie la souveraineté numérique ?",
+    "choix": {
+     "A": "L'interdiction d'internet",
+     "B": "La capacité d'un État ou d'une région à maîtriser ses données, ses infrastructures et ses technologies numériques",
+     "C": "La gratuité des services en ligne",
+     "D": "Le contrôle des réseaux sociaux par les entreprises"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 34,
+    "enonce": "Qu'est-ce que l'AI Act adopté par l'Union européenne ?",
+    "choix": {
+     "A": "Un fonds d'investissement dans l'IA",
+     "B": "Une interdiction totale de l'IA",
+     "C": "Un règlement qui encadre l'intelligence artificielle selon son niveau de risque",
+     "D": "Un concours d'innovation"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 35,
+    "enonce": "Qu'est-ce qu'un circuit court ?",
+    "choix": {
+     "A": "Un défaut électrique",
+     "B": "Un trajet en transport en commun",
+     "C": "Une vente uniquement en ligne",
+     "D": "Un mode de vente avec au plus un intermédiaire entre le producteur et le consommateur"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 36,
+    "enonce": "Que mesure l'indice de développement humain (IDH) ?",
+    "choix": {
+     "A": "Uniquement le revenu par habitant",
+     "B": "Le nombre d'habitants",
+     "C": "Le niveau de pollution",
+     "D": "La santé, l'éducation et le niveau de vie"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 37,
+    "enonce": "Que désigne la fracture numérique ?",
+    "choix": {
+     "A": "Les inégalités d'accès et d'usage des outils numériques",
+     "B": "Une panne d'internet",
+     "C": "Un virus informatique",
+     "D": "La séparation des réseaux sociaux"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 38,
+    "enonce": "À quoi renvoie l'acronyme GAFAM ?",
+    "choix": {
+     "A": "À un traité international",
+     "B": "À cinq grandes entreprises américaines du numérique",
+     "C": "À une organisation de l'ONU",
+     "D": "À cinq pays émergents"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 39,
+    "enonce": "Qu'est-ce qu'une matière première ?",
+    "choix": {
+     "A": "Un produit fini vendu en magasin",
+     "B": "La première matière enseignée au lycée",
+     "C": "Un service bancaire",
+     "D": "Une ressource naturelle brute ou peu transformée, comme le pétrole ou le blé"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 40,
+    "enonce": "Combien d'objectifs de développement durable (ODD) l'ONU a-t-elle adoptés en 2015 ?",
+    "choix": {
+     "A": "17",
+     "B": "8",
+     "C": "10",
+     "D": "25"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   }
+  ]
+ },
+ {
+  "matiere": "Mathématiques",
+  "duree_min": 40,
+  "nb_questions": 20,
+  "contexte": null,
+  "questions": [
+   {
+    "numero": 1,
+    "enonce": "Combien vaut 15 % de 240 ?",
+    "choix": {
+     "A": "32",
+     "B": "36",
+     "C": "38",
+     "D": "40"
+    },
+    "bonne_reponse": "B",
+    "explication": "15 % de 240 = 0,15 × 240 = 36."
+   },
+   {
+    "numero": 2,
+    "enonce": "Résoudre l’équation 3x - 7 = 11.",
+    "choix": {
+     "A": "x = 4",
+     "B": "x = 5",
+     "C": "x = 6",
+     "D": "x = 7"
+    },
+    "bonne_reponse": "C",
+    "explication": "3x = 18, donc x = 6."
+   },
+   {
+    "numero": 3,
+    "enonce": "Un prix passe de 80 euros à 100 euros. Quelle est la hausse en pourcentage ?",
+    "choix": {
+     "A": "20 %",
+     "B": "25 %",
+     "C": "30 %",
+     "D": "80 %"
+    },
+    "bonne_reponse": "B",
+    "explication": "Hausse de 20 euros sur 80 euros, soit 20 / 80 = 25 %."
+   },
+   {
+    "numero": 4,
+    "enonce": "Combien vaut 2 puissance 5 ?",
+    "choix": {
+     "A": "10",
+     "B": "25",
+     "C": "64",
+     "D": "32"
+    },
+    "bonne_reponse": "D",
+    "explication": "2 × 2 × 2 × 2 × 2 = 32."
+   },
+   {
+    "numero": 5,
+    "enonce": "Quelle est la moyenne de 8, 12, 15 et 9 ?",
+    "choix": {
+     "A": "10",
+     "B": "12",
+     "C": "11,5",
+     "D": "11"
+    },
+    "bonne_reponse": "D",
+    "explication": "(8 + 12 + 15 + 9) / 4 = 44 / 4 = 11."
+   },
+   {
+    "numero": 6,
+    "enonce": "Un article à 50 euros est soldé à -30 %, puis on retire encore 10 % du prix soldé. Quel est le prix final ?",
+    "choix": {
+     "A": "30 euros",
+     "B": "31,50 euros",
+     "C": "32 euros",
+     "D": "35 euros"
+    },
+    "bonne_reponse": "B",
+    "explication": "50 × 0,7 = 35 euros, puis 35 × 0,9 = 31,50 euros. Les remises ne s’additionnent pas."
+   },
+   {
+    "numero": 7,
+    "enonce": "Quel est le périmètre d’un carré dont l’aire vaut 49 cm² ?",
+    "choix": {
+     "A": "49 cm",
+     "B": "21 cm",
+     "C": "14 cm",
+     "D": "28 cm"
+    },
+    "bonne_reponse": "D",
+    "explication": "Le côté mesure 7 cm, donc le périmètre vaut 4 × 7 = 28 cm."
+   },
+   {
+    "numero": 8,
+    "enonce": "Quelle fraction est égale à 0,375 ?",
+    "choix": {
+     "A": "3/8",
+     "B": "3/5",
+     "C": "5/8",
+     "D": "1/3"
+    },
+    "bonne_reponse": "A",
+    "explication": "3 / 8 = 0,375."
+   },
+   {
+    "numero": 9,
+    "enonce": "Si 5 cahiers coûtent 7,50 euros, combien coûtent 8 cahiers ?",
+    "choix": {
+     "A": "10 euros",
+     "B": "11 euros",
+     "C": "12 euros",
+     "D": "12,50 euros"
+    },
+    "bonne_reponse": "C",
+    "explication": "Un cahier coûte 1,50 euros, donc 8 cahiers coûtent 12 euros."
+   },
+   {
+    "numero": 10,
+    "enonce": "Quel nombre suit la suite 2, 6, 18, 54, … ?",
+    "choix": {
+     "A": "162",
+     "B": "72",
+     "C": "108",
+     "D": "216"
+    },
+    "bonne_reponse": "A",
+    "explication": "Chaque terme est multiplié par 3 : 54 × 3 = 162."
+   },
+   {
+    "numero": 11,
+    "enonce": "Une voiture roule à 90 km/h pendant 40 minutes. Quelle distance parcourt-elle ?",
+    "choix": {
+     "A": "36 km",
+     "B": "45 km",
+     "C": "60 km",
+     "D": "90 km"
+    },
+    "bonne_reponse": "C",
+    "explication": "40 minutes = 2/3 d’heure, et 90 × 2/3 = 60 km."
+   },
+   {
+    "numero": 12,
+    "enonce": "Quelle est la probabilité d’obtenir un nombre pair avec un dé équilibré à 6 faces ?",
+    "choix": {
+     "A": "1/2",
+     "B": "1/3",
+     "C": "1/6",
+     "D": "2/3"
+    },
+    "bonne_reponse": "A",
+    "explication": "Trois faces paires (2, 4, 6) sur six, soit 1/2."
+   },
+   {
+    "numero": 13,
+    "enonce": "Combien vaut 7 × 8 - 4 × 9 ?",
+    "choix": {
+     "A": "16",
+     "B": "20",
+     "C": "24",
+     "D": "56"
+    },
+    "bonne_reponse": "B",
+    "explication": "Les multiplications d’abord : 56 - 36 = 20."
+   },
+   {
+    "numero": 14,
+    "enonce": "30 % des 400 élèves d’un lycée sont internes. Combien y a-t-il d’internes ?",
+    "choix": {
+     "A": "100",
+     "B": "120",
+     "C": "130",
+     "D": "140"
+    },
+    "bonne_reponse": "B",
+    "explication": "0,30 × 400 = 120."
+   },
+   {
+    "numero": 15,
+    "enonce": "Combien vaut la racine carrée de 144 plus la racine carrée de 25 ?",
+    "choix": {
+     "A": "13",
+     "B": "19",
+     "C": "169",
+     "D": "17"
+    },
+    "bonne_reponse": "D",
+    "explication": "12 + 5 = 17."
+   },
+   {
+    "numero": 16,
+    "enonce": "Quelles sont les solutions de l’équation x² = 49 ?",
+    "choix": {
+     "A": "7 seulement",
+     "B": "-7 seulement",
+     "C": "-7 et 7",
+     "D": "Aucune solution"
+    },
+    "bonne_reponse": "C",
+    "explication": "7² = 49 et (-7)² = 49 : il y a deux solutions."
+   },
+   {
+    "numero": 17,
+    "enonce": "Un capital de 1 000 euros est placé à 5 % par an, à intérêts composés. Que vaut-il après 2 ans ?",
+    "choix": {
+     "A": "1 050 euros",
+     "B": "1 100 euros",
+     "C": "1 105 euros",
+     "D": "1 102,50 euros"
+    },
+    "bonne_reponse": "D",
+    "explication": "1 000 × 1,05 × 1,05 = 1 102,50 euros."
+   },
+   {
+    "numero": 18,
+    "enonce": "Combien y a-t-il de minutes dans 2,5 heures ?",
+    "choix": {
+     "A": "125",
+     "B": "210",
+     "C": "150",
+     "D": "250"
+    },
+    "bonne_reponse": "C",
+    "explication": "2,5 × 60 = 150 minutes."
+   },
+   {
+    "numero": 19,
+    "enonce": "Le triple d’un nombre, augmenté de 4, vaut 25. Quel est ce nombre ?",
+    "choix": {
+     "A": "5",
+     "B": "6",
+     "C": "7",
+     "D": "8"
+    },
+    "bonne_reponse": "C",
+    "explication": "3x + 4 = 25, donc 3x = 21 et x = 7."
+   },
+   {
+    "numero": 20,
+    "enonce": "Un rectangle mesure 12 cm sur 5 cm. Quelle est la longueur de sa diagonale ?",
+    "choix": {
+     "A": "13 cm",
+     "B": "15 cm",
+     "C": "17 cm",
+     "D": "11 cm"
+    },
+    "bonne_reponse": "A",
+    "explication": "Pythagore : 12² + 5² = 144 + 25 = 169, et la racine de 169 vaut 13."
+   }
+  ]
+ },
+ {
+  "matiere": "Français",
+  "duree_min": 30,
+  "nb_questions": 40,
+  "contexte": null,
+  "questions": [
+   {
+    "numero": 1,
+    "enonce": "Quelle phrase est correctement orthographiée ?",
+    "choix": {
+     "A": "Les décisions qu'il a pris sont justes.",
+     "B": "Les décisions qu'il à prises sont justes.",
+     "C": "Les décisions qu'ils a prises sont justes.",
+     "D": "Les décisions qu'il a prises sont justes."
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 2,
+    "enonce": "Complétez : « Je ___ que tu viennes demain. »",
+    "choix": {
+     "A": "souhaite",
+     "B": "souhaites",
+     "C": "souhaitent",
+     "D": "souhaité"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 3,
+    "enonce": "Quel est le synonyme de « éphémère » ?",
+    "choix": {
+     "A": "passager",
+     "B": "durable",
+     "C": "éternel",
+     "D": "solide"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 4,
+    "enonce": "Quel est l'antonyme de « prolixe » ?",
+    "choix": {
+     "A": "bavard",
+     "B": "long",
+     "C": "verbeux",
+     "D": "concis"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 5,
+    "enonce": "Complétez : « Bien qu'il ___ fatigué, il est venu. »",
+    "choix": {
+     "A": "est",
+     "B": "était",
+     "C": "soit",
+     "D": "serait"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 6,
+    "enonce": "Quel est le pluriel de « un chou » ?",
+    "choix": {
+     "A": "des chous",
+     "B": "des choues",
+     "C": "des choux",
+     "D": "des chouxs"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 7,
+    "enonce": "Quelle forme est correcte ?",
+    "choix": {
+     "A": "des pommes de terres",
+     "B": "des pommes des terres",
+     "C": "des pommes de terre",
+     "D": "des pomme de terre"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 8,
+    "enonce": "Complétez : « Elles se sont ___ les mains. »",
+    "choix": {
+     "A": "lavé",
+     "B": "lavées",
+     "C": "lavés",
+     "D": "laver"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 9,
+    "enonce": "Complétez : « ___ tu fasses, je te soutiendrai. »",
+    "choix": {
+     "A": "Quoique",
+     "B": "Quoiques",
+     "C": "Quoi que",
+     "D": "Quoi qu'"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 10,
+    "enonce": "Lequel de ces mots est mal orthographié ?",
+    "choix": {
+     "A": "développement",
+     "B": "accueillir",
+     "C": "abréviation",
+     "D": "acceuil"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 11,
+    "enonce": "Quelle figure de style trouve-t-on dans « Cette obscure clarté qui tombe des étoiles » (Corneille) ?",
+    "choix": {
+     "A": "un oxymore",
+     "B": "une métaphore",
+     "C": "une hyperbole",
+     "D": "une litote"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 12,
+    "enonce": "Quelle figure de style trouve-t-on dans « Va, je ne te hais point » (Corneille) ?",
+    "choix": {
+     "A": "une hyperbole",
+     "B": "une litote",
+     "C": "une anaphore",
+     "D": "un oxymore"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 13,
+    "enonce": "Quelle est la forme correcte du verbe « résoudre » au passé composé ?",
+    "choix": {
+     "A": "j'ai résolu",
+     "B": "j'ai résous",
+     "C": "j'ai résoudu",
+     "D": "j'ai résolvé"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 14,
+    "enonce": "Quelle est la forme correcte du verbe « courir » au futur ?",
+    "choix": {
+     "A": "je courirai",
+     "B": "je courai",
+     "C": "je courrai",
+     "D": "je courerai"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 15,
+    "enonce": "Quelle est la forme correcte du verbe « faire » au subjonctif présent ?",
+    "choix": {
+     "A": "que nous faisions",
+     "B": "que nous ferions",
+     "C": "que nous fassons",
+     "D": "que nous fassions"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 16,
+    "enonce": "Complétez : « Il faut que tu ___ en toi. » (croire)",
+    "choix": {
+     "A": "crois",
+     "B": "croit",
+     "C": "croyes",
+     "D": "croies"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 17,
+    "enonce": "Que signifie « inéluctable » ?",
+    "choix": {
+     "A": "que l'on ne peut pas lire",
+     "B": "que l'on ne peut pas éviter",
+     "C": "très lumineux",
+     "D": "facile à comprendre"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 18,
+    "enonce": "Que signifie « pérenne » ?",
+    "choix": {
+     "A": "passager",
+     "B": "fragile",
+     "C": "récent",
+     "D": "durable"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 19,
+    "enonce": "Complétez : « Il s'est ___ à la fenêtre. »",
+    "choix": {
+     "A": "penché",
+     "B": "penchés",
+     "C": "pencher",
+     "D": "penchait"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 20,
+    "enonce": "Complétez : « Je ne sais pas ___ viendra. »",
+    "choix": {
+     "A": "s'il",
+     "B": "si il",
+     "C": "ci il",
+     "D": "s'ils"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 21,
+    "enonce": "Quelle est la nature de « rapidement » dans « Il court rapidement » ?",
+    "choix": {
+     "A": "un adjectif",
+     "B": "un adverbe",
+     "C": "un nom",
+     "D": "un verbe"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 22,
+    "enonce": "Quelle est la fonction de « à sa sœur » dans « Il offre un livre à sa sœur » ?",
+    "choix": {
+     "A": "complément d'objet direct",
+     "B": "complément d'objet indirect",
+     "C": "complément circonstanciel de lieu",
+     "D": "attribut du sujet"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 23,
+    "enonce": "Complétez : « Il faudrait travailler ___. »",
+    "choix": {
+     "A": "d'avantage",
+     "B": "d'avantages",
+     "C": "davantage",
+     "D": "davantages"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 24,
+    "enonce": "Complétez : « Il a ___ difficultés à comprendre. »",
+    "choix": {
+     "A": "quelque",
+     "B": "quelle que",
+     "C": "quel que",
+     "D": "quelques"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 25,
+    "enonce": "Complétez : « Elles sont ___ contentes. »",
+    "choix": {
+     "A": "tout",
+     "B": "toutes",
+     "C": "toute",
+     "D": "tous"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 26,
+    "enonce": "Complétez : « Les efforts que j'ai ___ ont payé. »",
+    "choix": {
+     "A": "fourni",
+     "B": "fournis",
+     "C": "fournies",
+     "D": "fournit"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 27,
+    "enonce": "Que signifie « ambivalent » ?",
+    "choix": {
+     "A": "qui marche avec difficulté",
+     "B": "qui présente deux aspects opposés",
+     "C": "qui est très ambitieux",
+     "D": "qui est sans valeur"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 28,
+    "enonce": "Complétez : « Le départ est ___ : il aura lieu dans quelques minutes. »",
+    "choix": {
+     "A": "éminent",
+     "B": "immanent",
+     "C": "émanent",
+     "D": "imminent"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 29,
+    "enonce": "Complétez : « Le juge lui a ___ une amende. »",
+    "choix": {
+     "A": "infligé",
+     "B": "affligé",
+     "C": "inflexé",
+     "D": "enfligé"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 30,
+    "enonce": "Complétez : « Je pensais qu'il ___ hier. »",
+    "choix": {
+     "A": "viendra",
+     "B": "viendrait",
+     "C": "vient",
+     "D": "vienne"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 31,
+    "enonce": "Que signifie « procrastiner » ?",
+    "choix": {
+     "A": "travailler très vite",
+     "B": "protester",
+     "C": "prévoir l'avenir",
+     "D": "remettre à plus tard"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 32,
+    "enonce": "Lequel de ces verbes appartient au registre familier ?",
+    "choix": {
+     "A": "bosser",
+     "B": "travailler",
+     "C": "œuvrer",
+     "D": "s'activer"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 33,
+    "enonce": "Quelle phrase est correcte ?",
+    "choix": {
+     "A": "Les français aiment la langue Française.",
+     "B": "Les Français aiment la langue Française.",
+     "C": "les français aiment la langue française.",
+     "D": "Les Français aiment la langue française."
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 34,
+    "enonce": "Complétez : « Tu es ___ arriver à 8 h. »",
+    "choix": {
+     "A": "sensé",
+     "B": "censé",
+     "C": "censés",
+     "D": "sensés"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 35,
+    "enonce": "Quel mot appartient à la même famille que « terre » ?",
+    "choix": {
+     "A": "terrible",
+     "B": "terreur",
+     "C": "atterrir",
+     "D": "thermique"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 36,
+    "enonce": "Que signifie le préfixe « anti- » ?",
+    "choix": {
+     "A": "avant",
+     "B": "après",
+     "C": "contre",
+     "D": "deux fois"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 37,
+    "enonce": "Lequel de ces noms est féminin ?",
+    "choix": {
+     "A": "incendie",
+     "B": "espèce",
+     "C": "pétale",
+     "D": "astérisque"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 38,
+    "enonce": "Complétez : « Après qu'il ___ parti, nous avons dîné. »",
+    "choix": {
+     "A": "fût",
+     "B": "soit",
+     "C": "fut",
+     "D": "serait"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 39,
+    "enonce": "Quel est le synonyme de « fallacieux » ?",
+    "choix": {
+     "A": "fatigant",
+     "B": "généreux",
+     "C": "trompeur",
+     "D": "évident"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 40,
+    "enonce": "Complétez : « Il faut ___ ce manque de moyens. »",
+    "choix": {
+     "A": "pallier",
+     "B": "pallier à",
+     "C": "palier",
+     "D": "palier à"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   }
+  ]
+ },
+ {
+  "matiere": "Anglais",
+  "duree_min": 30,
+  "nb_questions": 40,
+  "contexte": {
+   "titre": "Remote work and the city",
+   "contenu": "Since 2020, remote work has changed the way many people use cities. In large metropolitan areas, office occupancy has fallen, and some companies now rent smaller spaces in the city centre. At the same time, medium-sized towns have attracted new residents who no longer need to commute every day. Housing there is cheaper, and many families say they enjoy a quieter life. However, the shift is not without problems. Local shops in business districts have lost customers during the week, and public transport companies have seen fewer season-ticket holders. Some city councils are now turning empty offices into flats. Experts believe that hybrid work, with two or three days in the office, will remain the most common model. They warn, though, that not every job can be done from home: nurses, shop assistants and factory workers still need to be on site.",
+   "questions": [
+    21,
+    22,
+    23,
+    24,
+    25
+   ]
+  },
+  "questions": [
+   {
+    "numero": 1,
+    "enonce": "The company decided to ___ the meeting until next week.",
+    "choix": {
+     "A": "postponing",
+     "B": "postponed",
+     "C": "postpone",
+     "D": "postpones"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 2,
+    "enonce": "Which word is closest in meaning to \"huge\"?",
+    "choix": {
+     "A": "enormous",
+     "B": "tiny",
+     "C": "narrow",
+     "D": "slight"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 3,
+    "enonce": "She is very good ___ languages.",
+    "choix": {
+     "A": "in",
+     "B": "on",
+     "C": "for",
+     "D": "at"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 4,
+    "enonce": "Which word is the opposite of \"generous\"?",
+    "choix": {
+     "A": "kind",
+     "B": "stingy",
+     "C": "wealthy",
+     "D": "friendly"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 5,
+    "enonce": "I look forward to ___ from you.",
+    "choix": {
+     "A": "hear",
+     "B": "hearing",
+     "C": "heard",
+     "D": "be hearing"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 6,
+    "enonce": "A person who designs buildings is an ___.",
+    "choix": {
+     "A": "architect",
+     "B": "electrician",
+     "C": "author",
+     "D": "accountant"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 7,
+    "enonce": "The price of petrol has risen ___ 10%.",
+    "choix": {
+     "A": "of",
+     "B": "with",
+     "C": "by",
+     "D": "at"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 8,
+    "enonce": "What does \"to figure out\" mean?",
+    "choix": {
+     "A": "to draw a figure",
+     "B": "to count money",
+     "C": "to forget",
+     "D": "to understand or solve"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 9,
+    "enonce": "He has been working here ___ 2019.",
+    "choix": {
+     "A": "for",
+     "B": "during",
+     "C": "ago",
+     "D": "since"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 10,
+    "enonce": "Could you ___ me a favour?",
+    "choix": {
+     "A": "do",
+     "B": "make",
+     "C": "give",
+     "D": "take"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 11,
+    "enonce": "Which verb is closest in meaning to \"to purchase\"?",
+    "choix": {
+     "A": "to sell",
+     "B": "to buy",
+     "C": "to borrow",
+     "D": "to lend"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 12,
+    "enonce": "The flight was cancelled ___ the storm.",
+    "choix": {
+     "A": "because",
+     "B": "despite",
+     "C": "due to",
+     "D": "although"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 13,
+    "enonce": "A \"deadline\" is...",
+    "choix": {
+     "A": "a line on a road",
+     "B": "a type of contract",
+     "C": "the latest time by which something must be done",
+     "D": "a long holiday"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 14,
+    "enonce": "She apologised ___ being late.",
+    "choix": {
+     "A": "of",
+     "B": "to",
+     "C": "with",
+     "D": "for"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 15,
+    "enonce": "\"Unemployment\" means...",
+    "choix": {
+     "A": "the state of not having a job",
+     "B": "a job with no salary",
+     "C": "a part-time contract",
+     "D": "a company's profits"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 16,
+    "enonce": "We need to ___ a decision quickly.",
+    "choix": {
+     "A": "do",
+     "B": "make",
+     "C": "have",
+     "D": "put"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 17,
+    "enonce": "\"Reliable\" means...",
+    "choix": {
+     "A": "that can be trusted",
+     "B": "very expensive",
+     "C": "easy to break",
+     "D": "recently built"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 18,
+    "enonce": "I'm not used to ___ up so early.",
+    "choix": {
+     "A": "get",
+     "B": "got",
+     "C": "to get",
+     "D": "getting"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 19,
+    "enonce": "Which word is the opposite of \"increase\"?",
+    "choix": {
+     "A": "raise",
+     "B": "grow",
+     "C": "decrease",
+     "D": "expand"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 20,
+    "enonce": "A \"bargain\" is...",
+    "choix": {
+     "A": "a bank loan",
+     "B": "something bought for less than its usual price",
+     "C": "a shop assistant",
+     "D": "a type of tax"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 21,
+    "enonce": "What has happened to office occupancy in large cities?",
+    "choix": {
+     "A": "It has doubled.",
+     "B": "It has fallen.",
+     "C": "It has not changed.",
+     "D": "It is no longer measured."
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 22,
+    "enonce": "Why have medium-sized towns attracted new residents?",
+    "choix": {
+     "A": "Offices there are bigger.",
+     "B": "Public transport is free.",
+     "C": "Companies have moved their headquarters there.",
+     "D": "Housing is cheaper and people no longer need to commute every day."
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 23,
+    "enonce": "Which group has been negatively affected by remote work, according to the text?",
+    "choix": {
+     "A": "Local shops in business districts",
+     "B": "Families in medium-sized towns",
+     "C": "Nurses",
+     "D": "Factory owners"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 24,
+    "enonce": "What are some city councils doing with empty offices?",
+    "choix": {
+     "A": "Selling them to shops",
+     "B": "Demolishing them",
+     "C": "Turning them into flats",
+     "D": "Renting them to factories"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 25,
+    "enonce": "According to experts, which model will remain the most common?",
+    "choix": {
+     "A": "Hybrid work",
+     "B": "Full-time remote work",
+     "C": "Full-time office work",
+     "D": "Weekend work"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 26,
+    "enonce": "If I ___ more time, I would travel.",
+    "choix": {
+     "A": "have",
+     "B": "will have",
+     "C": "would have",
+     "D": "had"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 27,
+    "enonce": "She ___ in London for ten years before she moved to Paris.",
+    "choix": {
+     "A": "has lived",
+     "B": "lives",
+     "C": "had lived",
+     "D": "is living"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 28,
+    "enonce": "This is the man ___ car was stolen.",
+    "choix": {
+     "A": "who",
+     "B": "whose",
+     "C": "which",
+     "D": "whom"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 29,
+    "enonce": "There isn't ___ milk left.",
+    "choix": {
+     "A": "much",
+     "B": "many",
+     "C": "a few",
+     "D": "few"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 30,
+    "enonce": "By next year, they ___ the new bridge.",
+    "choix": {
+     "A": "built",
+     "B": "has built",
+     "C": "will have built",
+     "D": "will be built"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 31,
+    "enonce": "He asked me where I ___.",
+    "choix": {
+     "A": "did I live",
+     "B": "lived",
+     "C": "do I live",
+     "D": "have I lived"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 32,
+    "enonce": "The report ___ by the manager yesterday.",
+    "choix": {
+     "A": "has written",
+     "B": "wrote",
+     "C": "is writing",
+     "D": "was written"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 33,
+    "enonce": "I wish I ___ the answer.",
+    "choix": {
+     "A": "know",
+     "B": "will know",
+     "C": "have known",
+     "D": "knew"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 34,
+    "enonce": "Neither Tom ___ Sarah came to the party.",
+    "choix": {
+     "A": "or",
+     "B": "and",
+     "C": "nor",
+     "D": "either"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 35,
+    "enonce": "This is the ___ film I have ever seen.",
+    "choix": {
+     "A": "best",
+     "B": "better",
+     "C": "most good",
+     "D": "good"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 36,
+    "enonce": "You ___ smoke here: it's forbidden.",
+    "choix": {
+     "A": "don't have to",
+     "B": "mustn't",
+     "C": "needn't",
+     "D": "should"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   },
+   {
+    "numero": 37,
+    "enonce": "She has lived here ___ three years.",
+    "choix": {
+     "A": "for",
+     "B": "since",
+     "C": "during",
+     "D": "ago"
+    },
+    "bonne_reponse": "A",
+    "explication": null
+   },
+   {
+    "numero": 38,
+    "enonce": "I'd rather you ___ tell anyone.",
+    "choix": {
+     "A": "don't",
+     "B": "won't",
+     "C": "didn't",
+     "D": "not"
+    },
+    "bonne_reponse": "C",
+    "explication": null
+   },
+   {
+    "numero": 39,
+    "enonce": "Hardly ___ arrived when it started to rain.",
+    "choix": {
+     "A": "I had",
+     "B": "did I",
+     "C": "have I",
+     "D": "had I"
+    },
+    "bonne_reponse": "D",
+    "explication": null
+   },
+   {
+    "numero": 40,
+    "enonce": "Despite ___ tired, she finished the race.",
+    "choix": {
+     "A": "be",
+     "B": "being",
+     "C": "been",
+     "D": "to be"
+    },
+    "bonne_reponse": "B",
+    "explication": null
+   }
+  ]
+ },
+ {
+  "matiere": "Analyse documentaire",
+  "duree_min": 120,
+  "nb_questions": 20,
+  "contexte": {
+   "titre": "Dossier documentaire : la mobilité douce à Velorive (ville fictive)",
+   "contenu": "Document 1 : article de presse locale (fictif, 2026)\nVelorive, ville moyenne de 120 000 habitants, a lancé en 2022 un plan « Mobilités douces ». En quatre ans, la ville a construit 45 km de pistes cyclables, ce qui porte son réseau à 90 km. Le nombre de vélos en libre-service est passé de 300 à 1 200. Selon la mairie, la part des déplacements à vélo a triplé. Les commerçants du centre, d'abord inquiets de la suppression de 400 places de stationnement, constatent aujourd'hui une fréquentation stable. Une association d'usagers regrette cependant que les quartiers périphériques restent mal desservis.\n\nDocument 2 : part des déplacements selon le mode de transport à Velorive (en %)\nMode | 2022 | 2026\nVoiture | 58 | 46\nTransports en commun | 20 | 22\nVélo | 4 | 12\nMarche | 16 | 19\nAutres | 2 | 1\nTotal | 100 | 100\n\nDocument 3 : enquête d'opinion (fictive, 2026)\nEnquête réalisée auprès de 1 000 habitants de Velorive : 62 % jugent le plan positif, 25 % le jugent négatif et 13 % sont sans avis. Parmi les 300 habitants des quartiers périphériques interrogés, 45 % jugent le plan positif.",
+   "questions": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ]
+  },
+  "questions": [
+   {
+    "numero": 1,
+    "enonce": "Document 1. Combien de kilomètres de pistes cyclables la ville comptait-elle avant 2022 ?",
+    "choix": {
+     "A": "45 km",
+     "B": "90 km",
+     "C": "135 km",
+     "D": "30 km"
+    },
+    "bonne_reponse": "A",
+    "explication": "Le réseau atteint 90 km après la construction de 45 km : 90 - 45 = 45 km."
+   },
+   {
+    "numero": 2,
+    "enonce": "Document 1. Par combien le nombre de vélos en libre-service a-t-il été multiplié ?",
+    "choix": {
+     "A": "Par 3",
+     "B": "Par 2",
+     "C": "Par 4",
+     "D": "Par 9"
+    },
+    "bonne_reponse": "C",
+    "explication": "1 200 / 300 = 4."
+   },
+   {
+    "numero": 3,
+    "enonce": "Document 2. Quelle est la part de la voiture dans les déplacements en 2026 ?",
+    "choix": {
+     "A": "58 %",
+     "B": "12 %",
+     "C": "22 %",
+     "D": "46 %"
+    },
+    "bonne_reponse": "D",
+    "explication": "Lecture directe du tableau, colonne 2026."
+   },
+   {
+    "numero": 4,
+    "enonce": "Document 2. De combien de points la part de la voiture a-t-elle baissé entre 2022 et 2026 ?",
+    "choix": {
+     "A": "4 points",
+     "B": "8 points",
+     "C": "12 points",
+     "D": "58 points"
+    },
+    "bonne_reponse": "C",
+    "explication": "58 - 46 = 12 points de pourcentage."
+   },
+   {
+    "numero": 5,
+    "enonce": "L'affirmation de la mairie selon laquelle la part du vélo a triplé est-elle confirmée par le document 2 ?",
+    "choix": {
+     "A": "Non, elle a seulement doublé",
+     "B": "Non, elle a quadruplé",
+     "C": "Oui, elle passe de 4 % à 12 %",
+     "D": "Le document 2 ne permet pas de le vérifier"
+    },
+    "bonne_reponse": "C",
+    "explication": "4 x 3 = 12 : la part du vélo a bien triplé."
+   },
+   {
+    "numero": 6,
+    "enonce": "Document 2. Hors « Autres », quel mode progresse le moins entre 2022 et 2026 ?",
+    "choix": {
+     "A": "Les transports en commun",
+     "B": "Le vélo",
+     "C": "La marche",
+     "D": "La voiture"
+    },
+    "bonne_reponse": "A",
+    "explication": "Transports en commun : +2 points ; marche : +3 ; vélo : +8 ; la voiture recule."
+   },
+   {
+    "numero": 7,
+    "enonce": "Document 2. Quel est le premier mode de déplacement à Velorive en 2026 ?",
+    "choix": {
+     "A": "Le vélo",
+     "B": "La marche",
+     "C": "Les transports en commun",
+     "D": "La voiture"
+    },
+    "bonne_reponse": "D",
+    "explication": "Avec 46 %, la voiture reste le premier mode malgré sa baisse."
+   },
+   {
+    "numero": 8,
+    "enonce": "Document 3. Combien d'habitants interrogés jugent le plan négatif ?",
+    "choix": {
+     "A": "25",
+     "B": "250",
+     "C": "130",
+     "D": "620"
+    },
+    "bonne_reponse": "B",
+    "explication": "25 % de 1 000 = 250."
+   },
+   {
+    "numero": 9,
+    "enonce": "Document 3. Combien d'habitants des quartiers périphériques jugent le plan positif ?",
+    "choix": {
+     "A": "45",
+     "B": "165",
+     "C": "186",
+     "D": "135"
+    },
+    "bonne_reponse": "D",
+    "explication": "45 % de 300 = 135."
+   },
+   {
+    "numero": 10,
+    "enonce": "Quel élément du document 1 peut expliquer l'écart d'opinion entre l'ensemble des habitants et ceux des quartiers périphériques ?",
+    "choix": {
+     "A": "Le prix des vélos en libre-service",
+     "B": "Les quartiers périphériques restent mal desservis",
+     "C": "La suppression de places de stationnement au centre",
+     "D": "La météo de la ville"
+    },
+    "bonne_reponse": "B",
+    "explication": "L'association d'usagers signale que la périphérie profite moins du plan."
+   },
+   {
+    "numero": 11,
+    "enonce": "Document 1. Combien de places de stationnement ont été supprimées ?",
+    "choix": {
+     "A": "300",
+     "B": "1 200",
+     "C": "45",
+     "D": "400"
+    },
+    "bonne_reponse": "D",
+    "explication": "Lecture directe du document 1."
+   },
+   {
+    "numero": 12,
+    "enonce": "Document 1. Comment a évolué la fréquentation des commerces du centre ?",
+    "choix": {
+     "A": "Elle est restée stable",
+     "B": "Elle a fortement baissé",
+     "C": "Elle a doublé",
+     "D": "Le document ne le précise pas"
+    },
+    "bonne_reponse": "A",
+    "explication": "Les commerçants constatent une fréquentation stable."
+   },
+   {
+    "numero": 13,
+    "enonce": "Quelle est la nature du document 2 ?",
+    "choix": {
+     "A": "Un tableau statistique",
+     "B": "Un article de presse",
+     "C": "Une enquête d'opinion",
+     "D": "Une carte"
+    },
+    "bonne_reponse": "A",
+    "explication": "Il présente des données chiffrées en lignes et en colonnes."
+   },
+   {
+    "numero": 14,
+    "enonce": "Combien d'habitants compte Velorive ?",
+    "choix": {
+     "A": "1 000",
+     "B": "300",
+     "C": "120 000",
+     "D": "90 000"
+    },
+    "bonne_reponse": "C",
+    "explication": "Lecture directe du document 1 ; 1 000 est la taille de l'échantillon de l'enquête."
+   },
+   {
+    "numero": 15,
+    "enonce": "Document 2. Quelle est la part cumulée du vélo et de la marche en 2026 ?",
+    "choix": {
+     "A": "20 %",
+     "B": "28 %",
+     "C": "31 %",
+     "D": "30 %"
+    },
+    "bonne_reponse": "C",
+    "explication": "12 + 19 = 31 % ; 20 % correspond à l'année 2022 (4 + 16)."
+   },
+   {
+    "numero": 16,
+    "enonce": "Document 3. Quelle part des habitants interrogés n'exprime pas d'avis ?",
+    "choix": {
+     "A": "25 %",
+     "B": "13 %",
+     "C": "62 %",
+     "D": "45 %"
+    },
+    "bonne_reponse": "B",
+    "explication": "100 - 62 - 25 = 13 %."
+   },
+   {
+    "numero": 17,
+    "enonce": "Quelle affirmation n'est PAS justifiée par les documents ?",
+    "choix": {
+     "A": "La part de la marche a augmenté",
+     "B": "Le réseau cyclable a doublé en quatre ans",
+     "C": "Une majorité d'habitants juge le plan positif",
+     "D": "La ville a supprimé les transports en commun"
+    },
+    "bonne_reponse": "D",
+    "explication": "Les transports en commun passent de 20 % à 22 % : ils n'ont pas été supprimés."
+   },
+   {
+    "numero": 18,
+    "enonce": "Document 1. Par combien le réseau cyclable a-t-il été multiplié depuis 2022 ?",
+    "choix": {
+     "A": "Par 3",
+     "B": "Par 2",
+     "C": "Par 4",
+     "D": "Par 1,5"
+    },
+    "bonne_reponse": "B",
+    "explication": "De 45 km à 90 km."
+   },
+   {
+    "numero": 19,
+    "enonce": "Document 1. Quel acteur exprime une critique du plan ?",
+    "choix": {
+     "A": "Une association d'usagers",
+     "B": "La mairie",
+     "C": "Les commerçants du centre",
+     "D": "Les entreprises de vélos"
+    },
+    "bonne_reponse": "A",
+    "explication": "Elle regrette que la périphérie reste mal desservie."
+   },
+   {
+    "numero": 20,
+    "enonce": "Quel titre résume le mieux l'ensemble des documents ?",
+    "choix": {
+     "A": "Velorive interdit la voiture en ville",
+     "B": "Velorive : un plan vélo efficace mais inégal selon les quartiers",
+     "C": "Les commerçants de Velorive en colère",
+     "D": "Le vélo devient le premier mode de transport à Velorive"
+    },
+    "bonne_reponse": "B",
+    "explication": "Les chiffres montrent un succès global, avec une réserve pour la périphérie."
+   }
+  ]
+ }
+]
