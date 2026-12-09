@@ -4,7 +4,7 @@ import { startTransition, useActionState } from "react";
 import { validerCorrige } from "@/app/actions/import";
 import type { Ecart } from "@/lib/import-corrige";
 
-type Ligne = { numero: number; enonce: string; reponse: string; explication: string | null };
+type Ligne = { numero: number; enonce: string; choix: string[]; reponse: string; explication: string | null };
 
 // Relecture du corrigé : seules les questions en écart avec l'IA demandent une décision
 export default function ValidationCorrige({ importId, lignes, ecarts }: { importId: number; lignes: Ligne[]; ecarts: Ecart[] }) {
@@ -40,6 +40,18 @@ export default function ValidationCorrige({ importId, lignes, ecarts }: { import
                   <td className="p-3 font-semibold">{l.numero}</td>
                   <td className="p-3">
                     {l.enonce}
+                    {/* Sur une ligne en écart, les 4 choix en toutes lettres pour trancher d'un coup d'œil */}
+                    {ecart && (
+                      <ul className="mt-2 space-y-0.5 text-xs">
+                        {["A", "B", "C", "D"].map((lettre, i) => (
+                          <li key={lettre} className={lettre === l.reponse ? "font-semibold text-slate-900" : lettre === ecart.ia ? "font-semibold text-red-700" : "text-slate-600"}>
+                            {lettre}) {l.choix[i]}
+                            {lettre === l.reponse && " (corrigé du professeur)"}
+                            {lettre === ecart.ia && " (réponse de l'IA)"}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {l.explication && <p className="mt-1 text-xs text-slate-500">Explication : {l.explication}</p>}
                   </td>
                   <td className="p-3 font-mono">{l.reponse}</td>

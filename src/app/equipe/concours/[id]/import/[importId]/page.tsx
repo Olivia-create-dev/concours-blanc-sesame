@@ -28,11 +28,13 @@ export default async function PageImport({ params }: { params: Promise<{ id: str
   const sujet = estCorrige ? null : (imp.json_extrait as SujetExtrait);
   const corrige = estCorrige ? (imp.json_extrait as CorrigeExtrait) : null;
 
-  // Pour un corrigé : énoncés des questions validées, en face des réponses lues
-  const enonces = estCorrige
-    ? new Map((await pool.query("SELECT numero, enonce FROM questions WHERE epreuve_id = $1", [imp.epreuve_id])).rows
-      .map((q) => [q.numero as number, q.enonce as string]))
-    : new Map<number, string>();
+  // Pour un corrigé : énoncés et choix des questions validées, en face des réponses lues
+  const questionsValidees = estCorrige
+    ? new Map((await pool.query(
+      "SELECT numero, enonce, choix_a, choix_b, choix_c, choix_d FROM questions WHERE epreuve_id = $1",
+      [imp.epreuve_id]
+    )).rows.map((q) => [q.numero as number, q]))
+    : new Map();
 
   return (
     <main className="min-h-screen bg-slate-100 p-6 text-slate-900">
@@ -101,7 +103,8 @@ export default async function PageImport({ params }: { params: Promise<{ id: str
                 ecarts={ecarts}
                 lignes={corrige!.reponses.map((r) => ({
                   numero: r.numero,
-                  enonce: enonces.get(r.numero) ?? "",
+                  enonce: questionsValidees.get(r.numero)?.enonce ?? "",
+                  choix: ["a", "b", "c", "d"].map((x) => questionsValidees.get(r.numero)?.[`choix_${x}`] ?? ""),
                   reponse: r.reponse,
                   explication: r.explication,
                 }))}
