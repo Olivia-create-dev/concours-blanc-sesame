@@ -1,12 +1,13 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { ajouterEleve } from "@/app/actions/equipe";
 
 // Formulaire d'ajout d'un élève : le code d'accès créé s'affiche une seule fois, à transmettre à l'élève
 export default function AjoutEleve({ concoursId }: { concoursId: number }) {
   const [etat, action, enCours] = useActionState(ajouterEleve, undefined);
   const champ = "rounded border border-slate-300 px-2 py-1";
+  const [copie, setCopie] = useState<string | null>(null); // code déjà copié
 
   return (
     <div className="space-y-3">
@@ -39,7 +40,11 @@ export default function AjoutEleve({ concoursId }: { concoursId: number }) {
           {etat.code && (
             <p className="mt-1">
               Code d&apos;accès : <span className="font-mono font-semibold">{etat.code}</span>
-              {" "}(à transmettre à l&apos;élève : il ne sera plus affiché).
+              <button type="button" onClick={async () => { await navigator.clipboard.writeText(etat.code!); setCopie(etat.code!); }}
+                className="ml-2 rounded border border-slate-300 bg-white px-2 py-0.5 text-xs hover:bg-slate-50">
+                {copie === etat.code ? "✅ Copié" : "Copier"}
+              </button>
+              {" "}(à transmettre à l&apos;élève : il ne sera plus affiché après avoir quitté la page).
             </p>
           )}
         </div>

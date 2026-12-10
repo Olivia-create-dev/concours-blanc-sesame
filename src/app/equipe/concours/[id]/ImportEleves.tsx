@@ -9,6 +9,7 @@ export default function ImportEleves({ concoursId }: { concoursId: number }) {
   const [resultats, setResultats] = useState<ResultatInscription[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, demarrer] = useTransition();
+  const [copie, setCopie] = useState(false);
   const champFichier = useRef<HTMLInputElement>(null);
   const champ = "w-full rounded border border-slate-300 px-2 py-1";
 
@@ -33,9 +34,17 @@ export default function ImportEleves({ concoursId }: { concoursId: number }) {
       setErreur(res.erreur ?? null);
       if (res.resultats) {
         setResultats(res.resultats);
+        setCopie(false);
         setLignes(null);
       }
     });
+  }
+
+  // Copie une ligne par nouvel élève (prénom nom, email, code), prête à coller dans un tableur ou un email
+  async function copierCodes() {
+    const texte = resultats!.filter((r) => r.code).map((r) => `${r.prenom} ${r.nom}\t${r.email}\t${r.code}`).join("\n");
+    await navigator.clipboard.writeText(texte);
+    setCopie(true);
   }
 
   return (
@@ -87,7 +96,13 @@ export default function ImportEleves({ concoursId }: { concoursId: number }) {
       {/* Codes des nouveaux élèves : affichés une seule fois, à transmettre */}
       {resultats && (
         <div className="space-y-2 rounded-lg border border-green-300 bg-green-50 p-3">
-          <p className="font-medium">Inscription terminée. Les codes ne seront plus affichés : transmettez-les aux élèves.</p>
+          <p className="font-medium">Inscription terminée. Copiez les codes avant de quitter la page : ils ne seront plus affichés ensuite.</p>
+          {resultats.some((r) => r.code) && (
+            <button type="button" onClick={copierCodes}
+              className="rounded-lg bg-slate-900 px-4 py-1.5 font-medium text-white transition hover:bg-slate-700 active:scale-95">
+              {copie ? "✅ Copié" : "Copier les codes"}
+            </button>
+          )}
           <table className="w-full">
             <thead className="text-left text-slate-500">
               <tr><th className="p-1">Élève</th><th className="p-1">Email</th><th className="p-1">Résultat</th><th className="p-1">Code d&apos;accès</th></tr>
