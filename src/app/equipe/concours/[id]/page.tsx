@@ -14,6 +14,9 @@ import ClotureConcours from "./ClotureConcours";
 import FormCoefficients from "./FormCoefficients";
 import PublierConcours from "./PublierConcours";
 import AjoutEleve from "./AjoutEleve";
+import SupprimerConcours from "./SupprimerConcours";
+import Participants from "./Participants";
+import ImportEleves from "./ImportEleves";
 import { BoutonExplications } from "./import/[importId]/ValidationExplications";
 
 // Laisse le temps à l'IA de lire un PDF (en secondes)
@@ -46,6 +49,9 @@ const ACTIONS: Record<string, string> = {
   publication_concours: "Concours publié",
   ajout_eleve: "Élève ajouté",
   nouveau_code_eleve: "Nouveau code d'accès",
+  modification_eleve: "Élève modifié",
+  retrait_eleve: "Élève retiré du concours",
+  import_eleves: "Liste d'élèves importée",
 };
 
 // Valeur du journal affichée simplement : date à l'heure de Paris, ou texte des champs modifiés
@@ -114,15 +120,40 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
   )).rows;
 
   const eleves = (await pool.query(
-    `SELECT u.id, u.prenom, u.nom, i.session FROM inscriptions i JOIN users u ON u.id = i.eleve_id
+    `SELECT u.id, u.prenom, u.nom, u.email, i.session,
+            EXISTS (SELECT 1 FROM copies cp JOIN epreuves e ON e.id = cp.epreuve_id
+                    WHERE e.concours_id = i.concours_id AND cp.eleve_id = u.id) AS a_compose
+     FROM inscriptions i JOIN users u ON u.id = i.eleve_id
      WHERE i.concours_id = $1 ORDER BY u.nom, u.prenom`,
     [concoursId]
-  )).rows as { id: number; prenom: string; nom: string; session: Session }[];
+  )).rows as { id: number; prenom: string; nom: string; email: string; session: Session; a_compose: boolean }[];
 
   const { matieres, notes, parEcole, nbClasses } = await classementDuConcours(concoursId);
   const ecoles = [...parEcole.values()];
   const clos = concours.statut === "clos";
   const brouillon = concours.statut === "brouillon";
+
+  // Ce que la suppression d'un brouillon effacerait, avec les chiffres réels
+  const aSupprimer: string[] = [];
+  if (brouillon) {
+    const n = (await pool.query(
+      `SELECT (SELECT COUNT(*) FROM epreuves WHERE concours_id = $1) AS epreuves,
+              (SELECT COUNT(*) FROM questions q JOIN epreuves e ON e.id = q.epreuve_id WHERE e.concours_id = $1) AS questions,
+              (SELECT COUNT(*) FROM imports_ia i JOIN epreuves e ON e.id = i.epreuve_id WHERE e.concours_id = $1) AS imports,
+              (SELECT COUNT(*) FROM creneaux c JOIN epreuves e ON e.id = c.epreuve_id WHERE e.concours_id = $1) AS creneaux,
+              (SELECT COUNT(*) FROM inscriptions WHERE concours_id = $1) AS inscriptions,
+              (SELECT COUNT(*) FROM journal WHERE concours_id = $1) AS journal`,
+      [concoursId]
+    )).rows[0];
+    aSupprimer.push(
+      `${n.epreuves} épreuves et leurs coefficients`,
+      `${n.questions} questions validées (énoncés, bonnes réponses, explications)`,
+      `${n.imports} imports de PDF par l'IA (sujets, corrigés, explications)`,
+      `${n.creneaux} horaires (session principale et rattrapage)`,
+      `${n.inscriptions} inscriptions d'élèves`,
+      `${n.journal} lignes du journal de ce concours`,
+    );
+  }
   // Corrigé déjà publié une fois : plus de reprogrammation ni d'inscription au rattrapage, même après réouverture
   const publie = concours.clos_le != null;
 
@@ -177,9 +208,14 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
                 {eleves.length} élèves inscrits, {nbClasses} classés {clos ? "(résultats définitifs)" : "à ce jour"}
               </p>
             </div>
-            {brouillon
-              ? <PublierConcours concoursId={concoursId} />
-              : <ClotureConcours concoursId={concoursId} clos={clos} attente={attente} />}
+            {brouillon ? (
+              <div className="flex flex-wrap items-start justify-end gap-2">
+                <PublierConcours concoursId={concoursId} />
+                <SupprimerConcours concoursId={concoursId} aSupprimer={aSupprimer} />
+              </div>
+            ) : (
+              <ClotureConcours concoursId={concoursId} clos={clos} attente={attente} />
+            )}
           </div>
         </header>
 
@@ -316,13 +352,24 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
           </table>
         </section>
 
-        {/* Ajout d'un élève ou nouveau code d'accès, sans passer par un développeur */}
-        {!clos && (
-          <section className="space-y-3 rounded-xl bg-white p-4 shadow">
-            <h2 className="text-lg font-semibold">Ajouter un élève</h2>
-            <AjoutEleve concoursId={concoursId} />
-          </section>
-        )}
+        {/* Participants : import d'une liste PDF, ajout unitaire, correction et retrait, sans développeur */}
+        <section className="overflow-x-auto rounded-xl bg-white shadow">
+          <h2 className="p-4 text-lg font-semibold">Participants ({eleves.length})</h2>
+          {!clos && (
+            <div className="grid gap-6 border-b border-slate-100 p-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <h3 className="font-medium">Importer une liste</h3>
+                <ImportEleves concoursId={concoursId} />
+              </div>
+              <div className="space-y-2">
+                <h3 className="font-medium">Ajouter un élève</h3>
+                <AjoutEleve concoursId={concoursId} />
+              </div>
+            </div>
+          )}
+          <Participants concoursId={concoursId} verrouille={clos}
+            eleves={eleves.map((e) => ({ id: e.id, prenom: e.prenom, nom: e.nom, email: e.email, session: e.session, aCompose: e.a_compose }))} />
+        </section>
 
         <section className="overflow-x-auto rounded-xl bg-white shadow">
           <h2 className="p-4 text-lg font-semibold">Coefficients par école</h2>

@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { classementDuConcours } from "@/lib/resultats";
 import { finDesSessions } from "@/lib/verrou";
 
-// Crée un concours en brouillon en reprenant le précédent : épreuves, coefficients, horaires et élèves
+// Crée un concours en brouillon en reprenant le précédent : épreuves, coefficients et horaires ; aucun élève inscrit
 export async function creerConcours() {
   const session = await getSession();
   if (!session || session.role !== "admin") redirect("/connexion");
@@ -49,13 +49,6 @@ export async function creerConcours() {
       await client.query(
         `INSERT INTO coefficients (concours_id, ecole_id, matiere_id, coef)
          SELECT $1, ecole_id, matiere_id, coef FROM coefficients WHERE concours_id = $2`,
-        [nouveauId, precedent.id]
-      );
-
-      // Tous les élèves du concours précédent, en session principale
-      await client.query(
-        `INSERT INTO inscriptions (concours_id, eleve_id, session)
-         SELECT $1, eleve_id, 'principale' FROM inscriptions WHERE concours_id = $2`,
         [nouveauId, precedent.id]
       );
     }
@@ -187,4 +180,24 @@ export async function publierConcours(formData: FormData): Promise<{ erreurs?: s
   );
   revalidatePath(`/equipe/concours/${concoursId}`);
   return {};
+}
+
+// Suppression d'un concours resté en brouillon : tout ce qui lui appartient disparaît avec lui
+export async function supprimerConcours(formData: FormData): Promise<{ erreur?: string }> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") redirect("/connexion");
+  const concoursId = Number(formData.get("concoursId"));
+
+  const concours = (await pool.query("SELECT nom, statut FROM concours WHERE id = $1", [concoursId])).rows[0];
+  if (!concours) return { erreur: "Concours introuvable." };
+  if (concours.statut !== "brouillon") return { erreur: "Seul un concours en brouillon peut être supprimé." };
+
+  // Épreuves, questions, imports, horaires, inscriptions, coefficients et journal du concours partent en cascade
+  await pool.query("DELETE FROM concours WHERE id = $1", [concoursId]);
+  // La trace de la suppression reste dans le journal général (sans concours rattaché)
+  await pool.query(
+    "INSERT INTO journal (user_id, action, cible, valeur_avant) VALUES ($1, 'suppression_concours', $2, 'brouillon')",
+    [session.userId, concours.nom]
+  );
+  redirect("/equipe");
 }
