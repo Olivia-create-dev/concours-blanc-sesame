@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import pool from "@/lib/db";
@@ -17,6 +18,7 @@ import AjoutEleve from "./AjoutEleve";
 import SupprimerConcours from "./SupprimerConcours";
 import Participants from "./Participants";
 import ImportEleves from "./ImportEleves";
+import NomConcours from "./NomConcours";
 import { BoutonExplications } from "./import/[importId]/ValidationExplications";
 
 // Laisse le temps à l'IA de lire un PDF (en secondes)
@@ -47,6 +49,7 @@ const ACTIONS: Record<string, string> = {
   modification_reponse: "Bonne réponse modifiée",
   validation_explications: "Explications validées",
   publication_concours: "Concours publié",
+  renommage_concours: "Concours renommé",
   ajout_eleve: "Élève ajouté",
   nouveau_code_eleve: "Nouveau code d'accès",
   modification_eleve: "Élève modifié",
@@ -199,6 +202,258 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
     (a, b) => (premiere?.rangs.get(a.id) ?? 999) - (premiere?.rangs.get(b.id) ?? 999)
   );
 
+  // Étapes de préparation d'un brouillon : ce qui est fait et ce qui manque, dans l'ordre du travail
+  const sansSujet = preparation.filter((p) => Number(p.nb_validees) !== Number(p.nb_questions)).map((p) => p.matiere);
+  const sansCorrige = preparation.filter((p) => Number(p.nb_corrigees) !== Number(p.nb_questions)).map((p) => p.matiere);
+  const principales = creneaux.filter((c) => c.session === "principale");
+  const problemesHoraires: string[] = [];
+  principales.forEach((c, i) => {
+    if (new Date(c.debut).getTime() <= maintenant) problemesHoraires.push(`${c.matiere} est déjà passée`);
+    const prec = principales[i - 1];
+    if (prec && new Date(c.debut).getTime() < new Date(prec.debut).getTime() + prec.duree_min * 60_000) {
+      problemesHoraires.push(`${c.matiere} commence avant la fin de ${prec.matiere}`);
+    }
+  });
+  const etapes = [
+    { titre: "Sujets", ok: sansSujet.length === 0, detail: sansSujet.length ? `à importer : ${sansSujet.join(", ")}` : "les 6 épreuves sont prêtes" },
+    { titre: "Corrigés", ok: sansCorrige.length === 0, detail: sansCorrige.length ? `à importer : ${sansCorrige.join(", ")}` : "les 6 corrigés sont validés" },
+    { titre: "Horaires de la session principale", ok: problemesHoraires.length === 0, detail: problemesHoraires.length ? problemesHoraires.join(" ; ") : "à venir et dans l'ordre des épreuves" },
+    { titre: "Participants", ok: eleves.length > 0, detail: eleves.length ? `${eleves.length} élèves inscrits` : "importez une liste ou ajoutez des élèves" },
+  ];
+
+  // Les trois grandes étapes de la navigation, chacune avec sa couleur et ses sections
+  const etapesNav = [
+    { nom: "Préparation", active: brouillon, plein: "border-blue-600 bg-blue-600 text-white", contour: "border-blue-300 bg-blue-50 text-blue-800",
+      liens: [{ libelle: "Épreuves (PDF)", cible: "preparation" }, { libelle: "Horaires", cible: "horaires" },
+        { libelle: "Participants", cible: "participants" }, { libelle: "Coefficients", cible: "coefficients" }] },
+    { nom: "Suivi", active: !brouillon && !clos, plein: "border-amber-600 bg-amber-600 text-white", contour: "border-amber-300 bg-amber-50 text-amber-900",
+      liens: [{ libelle: "Copies rendues", cible: "horaires" },
+        ...(enAlerte.length > 0 ? [{ libelle: `Absences (${enAlerte.length})`, cible: "absences" }] : []),
+        { libelle: "Journal", cible: "journal" }] },
+    { nom: "Résultats", active: clos, plein: "border-green-700 bg-green-700 text-white", contour: "border-green-300 bg-green-50 text-green-900",
+      liens: [{ libelle: "Notes et classement", cible: "notes" }] },
+  ];
+
+  // Sections du tableau de bord, affichées dans l'ordre utile à chaque étape du concours
+  const sections: Record<string, ReactNode> = {
+    preparation: (
+            <section className="overflow-hidden rounded-xl bg-white shadow">
+              <h2 className="p-4 text-lg font-semibold">Préparation des épreuves (PDF lus par l&apos;IA)</h2>
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-left text-slate-500">
+                  <tr>
+                    <th className="p-3">Épreuve</th>
+                    <th className="p-3">Questions</th>
+                    <th className="p-3">Sujet PDF</th>
+                    <th className="p-3">Corrigé PDF</th>
+                    <th className="p-3">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preparation.map((p) => {
+                    const aUnSujet = Number(p.nb_validees) > 0;
+                    const aUnCorrige = aUnSujet && Number(p.nb_corrigees) === Number(p.nb_validees);
+                    return (
+                      <tr key={p.id} className="border-t border-slate-100 align-top">
+                        <td className="p-3 font-medium">{p.matiere}</td>
+                        <td className="p-3">
+                          {p.nb_validees} / {p.nb_questions} {Number(p.nb_validees) === Number(p.nb_questions) && "✅"}
+                        </td>
+                        <td className="p-3">
+                          {aUnSujet ? `✅ ${p.fichier_sujet ?? "Données de démo"}` : <span className="text-slate-400">⬜ Aucun sujet</span>}
+                        </td>
+                        <td className="p-3">
+                          {aUnCorrige ? `✅ ${p.fichier_corrige ?? "Données de démo"}` : <span className="text-slate-400">⬜ Aucun corrigé</span>}
+                        </td>
+                        <td className="space-y-2 p-3">
+                          {p.import_attente ? (
+                            <Link href={`/equipe/concours/${concoursId}/import/${p.import_attente}`} className="font-medium text-red-700 underline">
+                              Import en attente de validation
+                            </Link>
+                          ) : clos ? (
+                            <span className="text-slate-500">Verrouillé (concours clos)</span>
+                          ) : Number(p.nb_copies) > 0 ? (
+                            <span className="text-slate-500">Verrouillé (copies rendues)</span>
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              <ImportPdf type="sujet" epreuveId={p.id}
+                                libelle={aUnSujet ? "Remplacer le sujet" : "Importer le sujet"}
+                                confirmation={aUnCorrige ? "Le corrigé actuel sera effacé. Remplacer le sujet ?" : aUnSujet ? "Remplacer le sujet ?" : undefined} />
+                              {aUnSujet && (
+                                <ImportPdf type="corrige" epreuveId={p.id}
+                                  libelle={aUnCorrige ? "Remplacer le corrigé" : "Importer le corrigé"}
+                                  confirmation={aUnCorrige ? "Remplacer le corrigé actuel ?" : undefined} />
+                              )}
+                              {aUnSujet && (
+                                <Link href={`/equipe/concours/${concoursId}/epreuve/${p.id}/questions`}
+                                  className="rounded border border-slate-300 px-3 py-1 transition hover:bg-slate-50 active:scale-95">
+                                  Modifier les questions
+                                </Link>
+                              )}
+                            </div>
+                          )}
+                          {/* Explications : possibles même après les copies, elles ne changent aucune note */}
+                          {!p.import_attente && !clos && aUnCorrige && Number(p.nb_sans_explication) > 0 && (
+                            <BoutonExplications epreuveId={p.id} nbManquantes={Number(p.nb_sans_explication)} />
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </section>
+    ),
+    horaires: (
+            <section className="overflow-hidden rounded-xl bg-white shadow">
+              <h2 className="p-4 text-lg font-semibold">Épreuves et horaires</h2>
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-left text-slate-500">
+                  <tr>
+                    <th className="p-3">Épreuve</th>
+                    <th className="p-3">Session</th>
+                    <th className="p-3">Début (heure de Paris)</th>
+                    <th className="p-3">Copies rendues</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {creneaux.map((c) => (
+                    <tr key={c.creneau_id} className="border-t border-slate-100">
+                      <td className="p-3 font-medium">{c.matiere} ({c.duree_min} min)</td>
+                      <td className="p-3">{c.session}</td>
+                      <td className="p-3">
+                        <FormHoraire creneauId={c.creneau_id} valeur={versChamp(new Date(c.debut))}
+                          libelle={`${formatJour(new Date(c.debut))}, ${formatHeure(new Date(c.debut))}`}
+                          verrouille={publie || Number(c.nb_copies) > 0} />
+                      </td>
+                      <td className="p-3">{c.nb_rendues} / {c.nb_inscrits}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+    ),
+    // Participants : import d'une liste PDF, ajout unitaire, correction et retrait, sans développeur
+    participants: (
+            <section className="overflow-x-auto rounded-xl bg-white shadow">
+              <h2 className="p-4 text-lg font-semibold">Participants ({eleves.length})</h2>
+              {inscriptionsCloses ? (
+                <p className="border-b border-slate-100 px-4 pb-3 text-sm text-slate-500">
+                  🔒 Inscriptions closes : la session principale a commencé. Les absents passent par le rattrapage.
+                </p>
+              ) : (
+                <div className="grid gap-6 border-b border-slate-100 p-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <h3 className="font-medium">Importer une liste</h3>
+                    <ImportEleves concoursId={concoursId} />
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-medium">Ajouter un élève</h3>
+                    <AjoutEleve concoursId={concoursId} />
+                  </div>
+                </div>
+              )}
+              <Participants concoursId={concoursId} verrouille={clos}
+                eleves={eleves.map((e) => ({ id: e.id, prenom: e.prenom, nom: e.nom, email: e.email, session: e.session, aCompose: e.a_compose }))} />
+            </section>
+    ),
+    coefficients: (
+            <section className="overflow-x-auto rounded-xl bg-white shadow">
+              <h2 className="p-4 text-lg font-semibold">Coefficients par école</h2>
+              <p className="px-4 pb-2 text-sm text-slate-500">
+                Propres à ce concours. Une modification recalcule aussitôt les moyennes et les rangs, et elle est inscrite au journal.
+              </p>
+              <FormCoefficients concoursId={concoursId} ecoles={[...coefsParEcole.values()]} matieres={matieres} verrouille={clos} />
+            </section>
+    ),
+    notes: (
+            <section className="overflow-x-auto rounded-xl bg-white shadow">
+              <h2 className="p-4 text-lg font-semibold">Notes sur 20 et classement {clos ? "définitif" : "provisoire"}</h2>
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-left text-slate-500">
+                  <tr>
+                    <th className="p-3">Élève</th>
+                    <th className="p-3">Session</th>
+                    {matieres.map((m) => <th key={m.id} className="p-3 text-right">{m.nom}</th>)}
+                    {ecoles.map((e) => <th key={e.nom} className="p-3 text-right">{e.nom}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {tries.map((s) => (
+                    <tr key={s.id} className="border-t border-slate-100">
+                      <td className="p-3 font-medium">{s.prenom} {s.nom}</td>
+                      {/* Session de l'élève ; un élève absent à une épreuve terminée peut être inscrit au rattrapage */}
+                      <td className="whitespace-nowrap p-3">
+                        {s.session === "rattrapage" ? (
+                          <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Rattrapage</span>
+                        ) : (
+                          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Principale</span>
+                        )}
+                        {!publie && s.session === "principale" && s.absences.length > 0 && (
+                          <div className="mt-1"><BoutonRattrapage concoursId={concoursId} eleveId={s.id} /></div>
+                        )}
+                      </td>
+                      {matieres.map((m) => {
+                        const note = notes.get(s.id)?.get(m.id);
+                        return (
+                          <td key={m.id} className="p-3 text-right font-mono">
+                            {note != null ? note.toFixed(2) : s.absences.some((a) => a.id === m.id) ? <span className="text-amber-600">absent</span> : "–"}
+                          </td>
+                        );
+                      })}
+                      {ecoles.map((e) => (
+                        <td key={e.nom} className="p-3 text-right">
+                          {e.moyennes.has(s.id)
+                            ? <><span className="font-mono">{e.moyennes.get(s.id)!.toFixed(2)}</span> <span className="text-slate-500">({rangTexte(e.rangs.get(s.id)!)})</span></>
+                            : <span className="text-slate-400">non classé</span>}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+    ),
+    journal: (
+            <section className="overflow-x-auto rounded-xl bg-white shadow">
+              <h2 className="p-4 text-lg font-semibold">Journal des modifications</h2>
+              {journal.length === 0 ? (
+                <p className="px-4 pb-4 text-sm text-slate-500">Aucune action enregistrée pour ce concours.</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50 text-left text-slate-500">
+                    <tr>
+                      <th className="p-3">Date</th>
+                      <th className="p-3">Par</th>
+                      <th className="p-3">Action</th>
+                      <th className="p-3">Sur</th>
+                      <th className="p-3">Avant</th>
+                      <th className="p-3">Après</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {journal.map((j, i) => (
+                      <tr key={i} className="border-t border-slate-100 align-top">
+                        <td className="whitespace-nowrap p-3">{formatJour(new Date(j.date))}, {formatHeure(new Date(j.date))}</td>
+                        <td className="p-3">{j.prenom} {j.nom}</td>
+                        <td className="p-3">{ACTIONS[j.action] ?? j.action}</td>
+                        <td className="p-3">{j.cible}</td>
+                        <td className="max-w-xs break-words p-3 text-slate-500">{lisible(j.valeur_avant)}</td>
+                        <td className="max-w-xs break-words p-3">{lisible(j.valeur_apres)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+    ),
+  };
+  const ordre = brouillon
+    ? ["preparation", "horaires", "participants", "coefficients", "notes", "journal"]
+    : clos
+      ? ["notes", "journal", "horaires", "participants", "coefficients", "preparation"]
+      : ["horaires", "notes", "participants", "coefficients", "preparation", "journal"];
+
   return (
     <main className="min-h-screen bg-slate-100 p-6 text-slate-900">
       <div className="mx-auto max-w-6xl space-y-6">
@@ -206,27 +461,52 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
           <FilAriane etapes={[{ libelle: "Concours", href: "/equipe" }, { libelle: concours.nom }]} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold">{concours.nom}</h1>
+              <NomConcours concoursId={concoursId} nom={concours.nom} modifiable={!clos} />
               <p className="text-sm text-slate-500">
                 {eleves.length} élèves inscrits, {nbClasses} classés {clos ? "(résultats définitifs)" : "à ce jour"}
               </p>
             </div>
             {brouillon ? (
-              <div className="flex flex-wrap items-start justify-end gap-2">
-                <PublierConcours concoursId={concoursId} />
-                <SupprimerConcours concoursId={concoursId} aSupprimer={aSupprimer} />
-              </div>
+              <SupprimerConcours concoursId={concoursId} aSupprimer={aSupprimer} />
             ) : (
               <ClotureConcours concoursId={concoursId} clos={clos} attente={attente} />
             )}
           </div>
         </header>
 
-        {/* Brouillon : rien n'est visible côté élèves avant la publication */}
+        {/* Navigation fixe : un clic mène à la section ; l'étape en cours du concours est mise en avant */}
+        <nav className="sticky top-0 z-10 -mx-2 flex flex-wrap gap-3 rounded-xl bg-slate-100/95 px-2 py-3 backdrop-blur">
+          {etapesNav.map((etape) => (
+            <div key={etape.nom} className={`flex flex-wrap items-center gap-1.5 rounded-xl border px-2 py-1.5 ${etape.active ? etape.plein : etape.contour}`}>
+              <span className="px-1 text-sm font-bold">{etape.nom}</span>
+              {etape.liens.map((l) => (
+                <a key={l.libelle} href={`#${l.cible}`}
+                  className={`rounded-lg px-2 py-0.5 text-sm transition ${etape.active ? "bg-white/20 hover:bg-white/35" : "hover:bg-white"}`}>
+                  {l.libelle}
+                </a>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        {/* Brouillon : les étapes à terminer avant la publication, rien n'est encore visible côté élèves */}
         {brouillon && (
-          <p className="rounded-xl border border-slate-300 bg-white p-3 text-sm">
-            📝 Brouillon : les élèves ne voient pas encore ce concours. Préparez les épreuves, les horaires et les élèves, puis publiez-le.
-          </p>
+          <section className="rounded-xl border border-slate-300 bg-white p-4">
+            <h2 className="text-lg font-semibold">📝 Étapes de préparation</h2>
+            <p className="mb-3 text-sm text-slate-500">Les élèves ne voient pas encore ce concours. Publiez-le quand tout est prêt.</p>
+            <ol className="space-y-2 text-sm">
+              {etapes.map((e, i) => (
+                <li key={e.titre} className="flex gap-2">
+                  <span>{e.ok ? "✅" : "⬜"}</span>
+                  <span>
+                    <span className="font-medium">{i + 1}. {e.titre}</span>
+                    <span className={e.ok ? "text-slate-500" : "text-amber-700"}> : {e.detail}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-4"><PublierConcours concoursId={concoursId} pret={etapes.every((e) => e.ok)} /></div>
+          </section>
         )}
 
         {/* Concours clos : résultats figés et corrigé visible par les élèves */}
@@ -239,7 +519,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
 
         {/* Alerte : élèves absents à une épreuve déjà terminée */}
         {enAlerte.length > 0 && (
-          <section className="rounded-xl border border-amber-300 bg-amber-50 p-4">
+          <section id="absences" className="scroll-mt-24 rounded-xl border border-amber-300 bg-amber-50 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">⚠️ {enAlerte.length} élève{enAlerte.length > 1 ? "s" : ""} non classé{enAlerte.length > 1 ? "s" : ""} pour absence</h2>
               {!publie && enAlerte.some((s) => s.session === "principale") && (
@@ -260,210 +540,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
           </section>
         )}
 
-        <section className="overflow-hidden rounded-xl bg-white shadow">
-          <h2 className="p-4 text-lg font-semibold">Préparation des épreuves (PDF lus par l&apos;IA)</h2>
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-slate-500">
-              <tr>
-                <th className="p-3">Épreuve</th>
-                <th className="p-3">Questions</th>
-                <th className="p-3">Sujet PDF</th>
-                <th className="p-3">Corrigé PDF</th>
-                <th className="p-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {preparation.map((p) => {
-                const aUnSujet = Number(p.nb_validees) > 0;
-                const aUnCorrige = aUnSujet && Number(p.nb_corrigees) === Number(p.nb_validees);
-                return (
-                  <tr key={p.id} className="border-t border-slate-100 align-top">
-                    <td className="p-3 font-medium">{p.matiere}</td>
-                    <td className="p-3">
-                      {p.nb_validees} / {p.nb_questions} {Number(p.nb_validees) === Number(p.nb_questions) && "✅"}
-                    </td>
-                    <td className="p-3">
-                      {aUnSujet ? `✅ ${p.fichier_sujet ?? "Données de démo"}` : <span className="text-slate-400">⬜ Aucun sujet</span>}
-                    </td>
-                    <td className="p-3">
-                      {aUnCorrige ? `✅ ${p.fichier_corrige ?? "Données de démo"}` : <span className="text-slate-400">⬜ Aucun corrigé</span>}
-                    </td>
-                    <td className="space-y-2 p-3">
-                      {p.import_attente ? (
-                        <Link href={`/equipe/concours/${concoursId}/import/${p.import_attente}`} className="font-medium text-red-700 underline">
-                          Import en attente de validation
-                        </Link>
-                      ) : clos ? (
-                        <span className="text-slate-500">Verrouillé (concours clos)</span>
-                      ) : Number(p.nb_copies) > 0 ? (
-                        <span className="text-slate-500">Verrouillé (copies rendues)</span>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          <ImportPdf type="sujet" epreuveId={p.id}
-                            libelle={aUnSujet ? "Remplacer le sujet" : "Importer le sujet"}
-                            confirmation={aUnCorrige ? "Le corrigé actuel sera effacé. Remplacer le sujet ?" : aUnSujet ? "Remplacer le sujet ?" : undefined} />
-                          {aUnSujet && (
-                            <ImportPdf type="corrige" epreuveId={p.id}
-                              libelle={aUnCorrige ? "Remplacer le corrigé" : "Importer le corrigé"}
-                              confirmation={aUnCorrige ? "Remplacer le corrigé actuel ?" : undefined} />
-                          )}
-                          {aUnSujet && (
-                            <Link href={`/equipe/concours/${concoursId}/epreuve/${p.id}/questions`}
-                              className="rounded border border-slate-300 px-3 py-1 transition hover:bg-slate-50 active:scale-95">
-                              Modifier les questions
-                            </Link>
-                          )}
-                        </div>
-                      )}
-                      {/* Explications : possibles même après les copies, elles ne changent aucune note */}
-                      {!p.import_attente && !clos && aUnCorrige && Number(p.nb_sans_explication) > 0 && (
-                        <BoutonExplications epreuveId={p.id} nbManquantes={Number(p.nb_sans_explication)} />
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </section>
-
-        <section className="overflow-hidden rounded-xl bg-white shadow">
-          <h2 className="p-4 text-lg font-semibold">Épreuves et horaires</h2>
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-slate-500">
-              <tr>
-                <th className="p-3">Épreuve</th>
-                <th className="p-3">Session</th>
-                <th className="p-3">Début (heure de Paris)</th>
-                <th className="p-3">Copies rendues</th>
-              </tr>
-            </thead>
-            <tbody>
-              {creneaux.map((c) => (
-                <tr key={c.creneau_id} className="border-t border-slate-100">
-                  <td className="p-3 font-medium">{c.matiere} ({c.duree_min} min)</td>
-                  <td className="p-3">{c.session}</td>
-                  <td className="p-3">
-                    <FormHoraire creneauId={c.creneau_id} valeur={versChamp(new Date(c.debut))}
-                      libelle={`${formatJour(new Date(c.debut))}, ${formatHeure(new Date(c.debut))}`}
-                      verrouille={publie || Number(c.nb_copies) > 0} />
-                  </td>
-                  <td className="p-3">{c.nb_rendues} / {c.nb_inscrits}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-
-        {/* Participants : import d'une liste PDF, ajout unitaire, correction et retrait, sans développeur */}
-        <section className="overflow-x-auto rounded-xl bg-white shadow">
-          <h2 className="p-4 text-lg font-semibold">Participants ({eleves.length})</h2>
-          {inscriptionsCloses ? (
-            <p className="border-b border-slate-100 px-4 pb-3 text-sm text-slate-500">
-              🔒 Inscriptions closes : la session principale a commencé. Les absents passent par le rattrapage.
-            </p>
-          ) : (
-            <div className="grid gap-6 border-b border-slate-100 p-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <h3 className="font-medium">Importer une liste</h3>
-                <ImportEleves concoursId={concoursId} />
-              </div>
-              <div className="space-y-2">
-                <h3 className="font-medium">Ajouter un élève</h3>
-                <AjoutEleve concoursId={concoursId} />
-              </div>
-            </div>
-          )}
-          <Participants concoursId={concoursId} verrouille={clos}
-            eleves={eleves.map((e) => ({ id: e.id, prenom: e.prenom, nom: e.nom, email: e.email, session: e.session, aCompose: e.a_compose }))} />
-        </section>
-
-        <section className="overflow-x-auto rounded-xl bg-white shadow">
-          <h2 className="p-4 text-lg font-semibold">Coefficients par école</h2>
-          <p className="px-4 pb-2 text-sm text-slate-500">
-            Propres à ce concours. Une modification recalcule aussitôt les moyennes et les rangs, et elle est inscrite au journal.
-          </p>
-          <FormCoefficients concoursId={concoursId} ecoles={[...coefsParEcole.values()]} matieres={matieres} verrouille={clos} />
-        </section>
-
-        <section className="overflow-x-auto rounded-xl bg-white shadow">
-          <h2 className="p-4 text-lg font-semibold">Notes sur 20 et classement {clos ? "définitif" : "provisoire"}</h2>
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-slate-500">
-              <tr>
-                <th className="p-3">Élève</th>
-                <th className="p-3">Session</th>
-                {matieres.map((m) => <th key={m.id} className="p-3 text-right">{m.nom}</th>)}
-                {ecoles.map((e) => <th key={e.nom} className="p-3 text-right">{e.nom}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {tries.map((s) => (
-                <tr key={s.id} className="border-t border-slate-100">
-                  <td className="p-3 font-medium">{s.prenom} {s.nom}</td>
-                  {/* Session de l'élève ; un élève absent à une épreuve terminée peut être inscrit au rattrapage */}
-                  <td className="whitespace-nowrap p-3">
-                    {s.session === "rattrapage" ? (
-                      <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Rattrapage</span>
-                    ) : (
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Principale</span>
-                    )}
-                    {!publie && s.session === "principale" && s.absences.length > 0 && (
-                      <div className="mt-1"><BoutonRattrapage concoursId={concoursId} eleveId={s.id} /></div>
-                    )}
-                  </td>
-                  {matieres.map((m) => {
-                    const note = notes.get(s.id)?.get(m.id);
-                    return (
-                      <td key={m.id} className="p-3 text-right font-mono">
-                        {note != null ? note.toFixed(2) : s.absences.some((a) => a.id === m.id) ? <span className="text-amber-600">absent</span> : "–"}
-                      </td>
-                    );
-                  })}
-                  {ecoles.map((e) => (
-                    <td key={e.nom} className="p-3 text-right">
-                      {e.moyennes.has(s.id)
-                        ? <><span className="font-mono">{e.moyennes.get(s.id)!.toFixed(2)}</span> <span className="text-slate-500">({rangTexte(e.rangs.get(s.id)!)})</span></>
-                        : <span className="text-slate-400">non classé</span>}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-
-        <section className="overflow-x-auto rounded-xl bg-white shadow">
-          <h2 className="p-4 text-lg font-semibold">Journal des modifications</h2>
-          {journal.length === 0 ? (
-            <p className="px-4 pb-4 text-sm text-slate-500">Aucune action enregistrée pour ce concours.</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-slate-500">
-                <tr>
-                  <th className="p-3">Date</th>
-                  <th className="p-3">Par</th>
-                  <th className="p-3">Action</th>
-                  <th className="p-3">Sur</th>
-                  <th className="p-3">Avant</th>
-                  <th className="p-3">Après</th>
-                </tr>
-              </thead>
-              <tbody>
-                {journal.map((j, i) => (
-                  <tr key={i} className="border-t border-slate-100 align-top">
-                    <td className="whitespace-nowrap p-3">{formatJour(new Date(j.date))}, {formatHeure(new Date(j.date))}</td>
-                    <td className="p-3">{j.prenom} {j.nom}</td>
-                    <td className="p-3">{ACTIONS[j.action] ?? j.action}</td>
-                    <td className="p-3">{j.cible}</td>
-                    <td className="max-w-xs break-words p-3 text-slate-500">{lisible(j.valeur_avant)}</td>
-                    <td className="max-w-xs break-words p-3">{lisible(j.valeur_apres)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
+        {ordre.map((cle) => <div key={cle} id={cle} className="scroll-mt-24">{sections[cle]}</div>)}
       </div>
     </main>
   );

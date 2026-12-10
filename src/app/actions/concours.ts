@@ -157,7 +157,7 @@ export async function publierConcours(formData: FormData): Promise<{ erreurs?: s
     `SELECT m.nom, e.nb_questions,
             (SELECT COUNT(*) FROM questions q WHERE q.epreuve_id = e.id) AS nb_questions_validees,
             (SELECT COUNT(*) FROM questions q WHERE q.epreuve_id = e.id AND q.bonne_reponse IS NOT NULL) AS nb_corrigees,
-            (SELECT cr.debut FROM creneaux cr WHERE cr.epreuve_id = e.id AND cr.session = 'principale') AS debut
+            (SELECT cr.debut FROM creneaux cr WHERE cr.epreuve_id = e.id AND cr.session = 'principale') AS debut, e.duree_min
      FROM epreuves e JOIN matieres m ON m.id = e.matiere_id
      WHERE e.concours_id = $1 ORDER BY m.ordre`,
     [concoursId]
@@ -168,6 +168,14 @@ export async function publierConcours(formData: FormData): Promise<{ erreurs?: s
     if (Number(e.nb_questions_validees) !== e.nb_questions) erreurs.push(`${e.nom} : sujet incomplet.`);
     else if (Number(e.nb_corrigees) !== e.nb_questions) erreurs.push(`${e.nom} : corrigé manquant.`);
     if (!e.debut || new Date(e.debut).getTime() <= Date.now()) erreurs.push(`${e.nom} : l'horaire de la session principale doit être à venir.`);
+  }
+  // Les épreuves s'enchaînent dans l'ordre du concours, sans se chevaucher
+  for (let i = 1; i < epreuves.length; i++) {
+    const prec = epreuves[i - 1];
+    const finPrec = prec.debut ? new Date(prec.debut).getTime() + prec.duree_min * 60_000 : 0;
+    if (epreuves[i].debut && new Date(epreuves[i].debut).getTime() < finPrec) {
+      erreurs.push(`${epreuves[i].nom} commence avant la fin de ${prec.nom}.`);
+    }
   }
   const inscrits = Number((await pool.query("SELECT COUNT(*) AS n FROM inscriptions WHERE concours_id = $1", [concoursId])).rows[0].n);
   if (inscrits === 0) erreurs.push("Aucun élève inscrit.");
@@ -200,4 +208,26 @@ export async function supprimerConcours(formData: FormData): Promise<{ erreur?: 
     [session.userId, concours.nom]
   );
   redirect("/equipe");
+}
+
+// Renomme un concours (sauf s'il est clos) et garde l'ancien nom dans le journal
+export async function renommerConcours(_etat: { erreur?: string; ok?: boolean } | undefined, formData: FormData): Promise<{ erreur?: string; ok?: boolean }> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") redirect("/connexion");
+  const concoursId = Number(formData.get("concoursId"));
+  const nom = String(formData.get("nom") ?? "").trim();
+  if (nom.length < 3 || nom.length > 120) return { erreur: "Le nom doit faire entre 3 et 120 caractères." };
+
+  const avant = (await pool.query("SELECT nom, statut FROM concours WHERE id = $1", [concoursId])).rows[0];
+  if (!avant) return { erreur: "Concours introuvable." };
+  if (avant.statut === "clos") return { erreur: "Concours clos : rouvrez-le pour le renommer." };
+  if (avant.nom === nom) return { ok: true };
+
+  await pool.query("UPDATE concours SET nom = $2 WHERE id = $1", [concoursId, nom]);
+  await pool.query(
+    "INSERT INTO journal (user_id, concours_id, action, cible, valeur_avant, valeur_apres) VALUES ($1, $2, 'renommage_concours', 'Nom du concours', $3, $4)",
+    [session.userId, concoursId, avant.nom, nom]
+  );
+  revalidatePath(`/equipe/concours/${concoursId}`);
+  return { ok: true };
 }
