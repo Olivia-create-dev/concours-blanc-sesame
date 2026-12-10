@@ -52,13 +52,13 @@ export function BoutonExplications({ epreuveId, nbManquantes }: { epreuveId: num
   const [etat, action, enCours] = useActionState(redigerExplications, undefined);
 
   return (
-    <form action={action} className="inline-flex flex-wrap items-center gap-2">
+    <form action={action} className="flex w-full flex-col gap-2">
       <input type="hidden" name="epreuveId" value={epreuveId} />
       <button type="submit" disabled={enCours}
-        className="rounded bg-slate-900 px-3 py-1 text-white transition hover:bg-slate-700 active:scale-95 disabled:cursor-wait disabled:opacity-60">
-        {enCours ? "Rédaction par l'IA…" : `Rédiger les explications (${nbManquantes} manquante${nbManquantes > 1 ? "s" : ""})`}
+        className="flex h-9 w-full items-center justify-center rounded-lg bg-jaune px-3 text-sm font-medium text-slate-900 hover:bg-jaune-fonce disabled:cursor-wait disabled:opacity-60">
+        {enCours ? "Rédaction par l'IA…" : `Rédiger ${nbManquantes} explication${nbManquantes > 1 ? "s" : ""}`}
       </button>
-      {etat?.erreur && <span className="text-red-600">{etat.erreur}</span>}
+      {etat?.erreur && <p className="text-red-600">{etat.erreur}</p>}
     </form>
   );
 }

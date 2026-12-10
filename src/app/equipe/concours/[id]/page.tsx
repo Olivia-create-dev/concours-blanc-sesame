@@ -57,6 +57,9 @@ const ACTIONS: Record<string, string> = {
   import_eleves: "Liste d'élèves importée",
 };
 
+// Bouton pleine largeur, même hauteur partout dans le tableau de préparation
+const BOUTON_LARGE = "flex h-9 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition";
+
 // Valeur du journal affichée simplement : date à l'heure de Paris, ou texte des champs modifiés
 function lisible(valeur: string | null) {
   if (!valeur) return "";
@@ -246,57 +249,63 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
                   <tr>
                     <th className="p-3">Épreuve</th>
                     <th className="p-3">Questions</th>
-                    <th className="p-3">Sujet PDF</th>
-                    <th className="p-3">Corrigé PDF</th>
-                    <th className="p-3">Actions</th>
+                    <th className="w-56 p-3">Sujet PDF</th>
+                    <th className="w-56 p-3">Corrigé PDF</th>
+                    <th className="w-64 p-3">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {preparation.map((p) => {
                     const aUnSujet = Number(p.nb_validees) > 0;
                     const aUnCorrige = aUnSujet && Number(p.nb_corrigees) === Number(p.nb_validees);
+                    // Sujet, corrigé et questions modifiables tant qu'aucune copie n'est rendue et que rien n'attend de validation
+                    const modifiable = !clos && !p.import_attente && Number(p.nb_copies) === 0;
                     return (
                       <tr key={p.id} className="border-t border-slate-100 align-top">
                         <td className="p-3 font-medium">{p.matiere}</td>
                         <td className="p-3">
                           {p.nb_validees} / {p.nb_questions} {Number(p.nb_validees) === Number(p.nb_questions) && <CircleCheck className="ml-1 inline size-4 align-[-3px] text-green-700" />}
                         </td>
-                        <td className="p-3">
-                          {aUnSujet ? <><CircleCheck className="mr-1 inline size-4 align-[-3px] text-green-700" />{p.fichier_sujet ?? "Données de démo"}</> : <span className="text-slate-400"><Circle className="mr-1 inline size-4 align-[-3px]" />Aucun sujet</span>}
+                        {/* Colonne Sujet : état du fichier, puis le bouton d'import ou de remplacement */}
+                        <td className="space-y-2 p-3">
+                          <p>{aUnSujet ? <><CircleCheck className="mr-1 inline size-4 align-[-3px] text-green-700" />{p.fichier_sujet ?? "Données de démo"}</> : <span className="text-slate-400"><Circle className="mr-1 inline size-4 align-[-3px]" />Aucun sujet</span>}</p>
+                          {modifiable && (
+                            <ImportPdf type="sujet" epreuveId={p.id}
+                              libelle={aUnSujet ? "Remplacer le sujet" : "Importer le sujet"}
+                              confirmation={aUnCorrige ? "Le corrigé actuel sera effacé. Remplacer le sujet ?" : aUnSujet ? "Remplacer le sujet ?" : undefined} />
+                          )}
                         </td>
-                        <td className="p-3">
-                          {aUnCorrige ? <><CircleCheck className="mr-1 inline size-4 align-[-3px] text-green-700" />{p.fichier_corrige ?? "Données de démo"}</> : <span className="text-slate-400"><Circle className="mr-1 inline size-4 align-[-3px]" />Aucun corrigé</span>}
+                        {/* Colonne Corrigé : même principe, une fois le sujet validé */}
+                        <td className="space-y-2 p-3">
+                          <p>{aUnCorrige ? <><CircleCheck className="mr-1 inline size-4 align-[-3px] text-green-700" />{p.fichier_corrige ?? "Données de démo"}</> : <span className="text-slate-400"><Circle className="mr-1 inline size-4 align-[-3px]" />Aucun corrigé</span>}</p>
+                          {modifiable && aUnSujet && (
+                            <ImportPdf type="corrige" epreuveId={p.id}
+                              libelle={aUnCorrige ? "Remplacer le corrigé" : "Importer le corrigé"}
+                              confirmation={aUnCorrige ? "Remplacer le corrigé actuel ?" : undefined} />
+                          )}
                         </td>
+                        {/* Actions : modifier les questions, rédiger les explications manquantes */}
                         <td className="space-y-2 p-3">
                           {p.import_attente ? (
-                            <Link href={`/equipe/concours/${concoursId}/import/${p.import_attente}`} className="font-medium text-red-700 underline">
-                              Import en attente de validation
+                            <Link href={`/equipe/concours/${concoursId}/import/${p.import_attente}`} className={`${BOUTON_LARGE} border border-red-300 bg-red-50 text-red-700 hover:border-red-500`}>
+                              Import à valider
                             </Link>
                           ) : clos ? (
-                            <span className="text-slate-500">Verrouillé (concours clos)</span>
-                          ) : Number(p.nb_copies) > 0 ? (
-                            <span className="text-slate-500">Verrouillé (copies rendues)</span>
+                            <p className="text-slate-500"><Lock className="mr-1 inline size-4 align-[-3px]" />Verrouillé (concours clos)</p>
                           ) : (
-                            <div className="flex flex-wrap gap-2">
-                              <ImportPdf type="sujet" epreuveId={p.id}
-                                libelle={aUnSujet ? "Remplacer le sujet" : "Importer le sujet"}
-                                confirmation={aUnCorrige ? "Le corrigé actuel sera effacé. Remplacer le sujet ?" : aUnSujet ? "Remplacer le sujet ?" : undefined} />
-                              {aUnSujet && (
-                                <ImportPdf type="corrige" epreuveId={p.id}
-                                  libelle={aUnCorrige ? "Remplacer le corrigé" : "Importer le corrigé"}
-                                  confirmation={aUnCorrige ? "Remplacer le corrigé actuel ?" : undefined} />
-                              )}
-                              {aUnSujet && (
+                            <>
+                              {Number(p.nb_copies) > 0 && <p className="text-slate-500"><Lock className="mr-1 inline size-4 align-[-3px]" />Verrouillé (copies rendues)</p>}
+                              {modifiable && aUnSujet && (
                                 <Link href={`/equipe/concours/${concoursId}/epreuve/${p.id}/questions`}
-                                  className="rounded border border-slate-300 px-3 py-1 transition hover:bg-slate-50 active:scale-95">
+                                  className={`${BOUTON_LARGE} border border-slate-300 bg-white text-slate-900 hover:border-slate-900 hover:bg-slate-900 hover:text-white`}>
                                   Modifier les questions
                                 </Link>
                               )}
-                            </div>
-                          )}
-                          {/* Explications : possibles même après les copies, elles ne changent aucune note */}
-                          {!p.import_attente && !clos && aUnCorrige && Number(p.nb_sans_explication) > 0 && (
-                            <BoutonExplications epreuveId={p.id} nbManquantes={Number(p.nb_sans_explication)} />
+                              {/* Explications : possibles même après les copies, elles ne changent aucune note */}
+                              {aUnCorrige && Number(p.nb_sans_explication) > 0 && (
+                                <BoutonExplications epreuveId={p.id} nbManquantes={Number(p.nb_sans_explication)} />
+                              )}
+                            </>
                           )}
                         </td>
                       </tr>
@@ -309,20 +318,24 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
     horaires: (
             <section className="overflow-hidden rounded-xl bg-white shadow-sm">
               <h2 className="p-4 text-lg font-semibold">Épreuves et horaires</h2>
-              <table className="w-full text-sm">
+              <table className="w-full table-fixed text-sm">
                 <thead className="bg-slate-50 text-left text-slate-500">
                   <tr>
-                    <th className="p-3">Épreuve</th>
-                    <th className="p-3">Session</th>
+                    <th className="w-[28%] p-3">Épreuve</th>
+                    <th className="w-[14%] p-3">Session</th>
                     <th className="p-3">Début (heure de Paris)</th>
-                    <th className="p-3">Copies rendues</th>
+                    <th className="w-[14%] p-3">Copies rendues</th>
                   </tr>
                 </thead>
                 <tbody>
                   {creneaux.map((c) => (
-                    <tr key={c.creneau_id} className="border-t border-slate-100">
+                    <tr key={c.creneau_id} className="border-t border-slate-100 transition-colors hover:bg-slate-50">
                       <td className="p-3 font-medium">{c.matiere} ({c.duree_min} min)</td>
-                      <td className="p-3">{c.session}</td>
+                      <td className="p-3">
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${c.session === "rattrapage" ? "bg-jaune text-slate-900" : "bg-slate-100 text-slate-700"}`}>
+                          {c.session === "rattrapage" ? "Rattrapage" : "Principale"}
+                        </span>
+                      </td>
                       <td className="p-3">
                         <FormHoraire creneauId={c.creneau_id} valeur={versChamp(new Date(c.debut))}
                           libelle={`${formatJour(new Date(c.debut))}, ${formatHeure(new Date(c.debut))}`}
