@@ -4,10 +4,15 @@ import { useActionState } from "react";
 import { modifierCreneau } from "@/app/actions/equipe";
 
 // Champ date et heure d'un créneau, avec son bouton d'enregistrement
-export default function FormHoraire({ creneauId, valeur, verrouille }: { creneauId: number; valeur: string; verrouille: boolean }) {
+export default function FormHoraire({ creneauId, valeur, libelle, verrouille }: {
+  creneauId: number;
+  valeur: string;
+  libelle: string; // date lisible en français, affichée quand le créneau est verrouillé
+  verrouille: boolean;
+}) {
   const [etat, action, enCours] = useActionState(modifierCreneau, undefined);
 
-  if (verrouille) return <span className="text-slate-500">{valeur.replace("T", " à ")} (verrouillé)</span>;
+  if (verrouille) return <span className="text-slate-500">{libelle} (verrouillé)</span>;
 
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">

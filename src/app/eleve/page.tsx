@@ -4,7 +4,7 @@ import pool from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { seDeconnecter } from "@/app/actions/auth";
 import { epreuvesDeLEleve, formatHeure, formatJour, heureServeur, type EtatEpreuve } from "@/lib/epreuves";
-import { resultatsDeLEleve } from "@/lib/resultats";
+import { resultatsDefinitifs, resultatsDeLEleve } from "@/lib/resultats";
 import CompteARebours from "./CompteARebours";
 
 const LIBELLES: Record<EtatEpreuve, string> = {
@@ -14,7 +14,7 @@ const LIBELLES: Record<EtatEpreuve, string> = {
   non_passee: "Non passée",
 };
 
-// Accueil élève : prochaine épreuve, liste des épreuves et résultats provisoires
+// Accueil élève : prochaine épreuve, liste des épreuves, résultats provisoires ou définitifs (concours clos)
 export default async function AccueilEleve() {
   const session = await getSession();
   if (!session) redirect("/connexion");
@@ -22,7 +22,12 @@ export default async function AccueilEleve() {
   const res = await pool.query("SELECT prenom FROM users WHERE id = $1", [session.userId]);
   const epreuves = await epreuvesDeLEleve(session.userId);
   const prochaine = epreuves.find((e) => e.etat === "en_cours" || e.etat === "a_venir");
-  const resultats = epreuves[0] ? await resultatsDeLEleve(epreuves[0].concoursId, session.userId) : null;
+  const clos = epreuves[0]?.concoursClos ?? false;
+  const resultats = !epreuves[0]
+    ? null
+    : clos
+      ? await resultatsDefinitifs(epreuves[0].concoursId, session.userId)
+      : await resultatsDeLEleve(epreuves[0].concoursId, session.userId);
   const maintenant = heureServeur();
 
   return (
@@ -87,7 +92,12 @@ export default async function AccueilEleve() {
                   <tr key={e.epreuveId} className="border-t border-slate-100">
                     <td className="p-3 font-medium">{e.matiere}</td>
                     <td className="p-3">{formatJour(e.debut)}, {formatHeure(e.debut)} à {formatHeure(e.fin)}</td>
-                    <td className="p-3">{LIBELLES[e.etat]}</td>
+                    <td className="p-3">
+                      {LIBELLES[e.etat]}
+                      {clos && e.etat === "rendue" && (
+                        <Link href={`/eleve/corrige/${e.epreuveId}`} className="ml-2 text-xs font-medium underline">Voir le corrigé</Link>
+                      )}
+                    </td>
                     <td className="p-3 text-right font-mono">{note != null ? `${note.toFixed(2)} / 20` : "–"}</td>
                   </tr>
                 );
@@ -99,11 +109,12 @@ export default async function AccueilEleve() {
         {/* Moyenne et rang provisoires pour chaque école */}
         {resultats && (
           <section className="rounded-xl bg-white p-6 shadow">
-            <h2 className="mb-1 text-lg font-semibold">Mon classement provisoire par école</h2>
+            <h2 className="mb-1 text-lg font-semibold">Mon classement {clos ? "définitif" : "provisoire"} par école</h2>
             {resultats.epreuvesRestantes > 0 ? (
               <p className="text-sm text-slate-600">
-                Non classé : il reste {resultats.epreuvesRestantes} épreuve{resultats.epreuvesRestantes > 1 ? "s" : ""} à passer.
-                Le classement s&apos;affiche quand toutes les épreuves sont rendues.
+                {clos
+                  ? `Non classé : ${resultats.epreuvesRestantes} épreuve${resultats.epreuvesRestantes > 1 ? "s" : ""} non passée${resultats.epreuvesRestantes > 1 ? "s" : ""}.`
+                  : `Non classé : il reste ${resultats.epreuvesRestantes} épreuve${resultats.epreuvesRestantes > 1 ? "s" : ""} à passer. Le classement s'affiche quand toutes les épreuves sont rendues.`}
               </p>
             ) : (
               <table className="mt-3 w-full text-sm">
@@ -119,7 +130,7 @@ export default async function AccueilEleve() {
                     <tr key={e.ecole} className="border-t border-slate-100">
                       <td className="py-2 font-medium">{e.ecole}</td>
                       <td className="py-2 text-right font-mono">{e.moyenne?.toFixed(2)} / 20</td>
-                      <td className="py-2 text-right">{e.rang === 1 ? "1er" : `${e.rang}e`} sur {e.nbClasses} à ce jour</td>
+                      <td className="py-2 text-right">{e.rang === 1 ? "1er" : `${e.rang}e`} sur {e.nbClasses}{clos ? "" : " à ce jour"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -129,7 +140,7 @@ export default async function AccueilEleve() {
         )}
 
         <p className="text-xs text-slate-400">
-          Résultats provisoires tant que le concours n&apos;est pas clos. Heure de Paris, actualisé à {formatHeure(new Date(maintenant))}.
+          {clos ? "Concours clos : résultats définitifs." : "Résultats provisoires tant que le concours n'est pas clos."} Heure de Paris, actualisé à {formatHeure(new Date(maintenant))}.
         </p>
       </div>
     </main>

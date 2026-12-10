@@ -12,7 +12,7 @@ export default async function PageEpreuve({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const epreuves = await epreuvesDeLEleve(session.userId);
   const epreuve = epreuves.find((e) => e.epreuveId === Number(id));
-  if (!epreuve || epreuve.etat !== "en_cours") redirect("/eleve");
+  if (!epreuve || epreuve.concoursClos || epreuve.etat !== "en_cours") redirect("/eleve");
 
   // Crée la copie au premier accès (une seule copie par élève et par épreuve)
   let copieId = epreuve.copieId;

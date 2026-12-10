@@ -1,9 +1,10 @@
 // Crée des copies de démo pour les élèves qui n'ont pas encore composé une épreuve terminée
-// Lancement : node --env-file=.env.local db/simuler-copies.js "Compétences digitales"
+// Lancement : node --env-file=.env.local db/simuler-copies.js "Compétences digitales" [rattrapage]
 const { Pool } = require("pg");
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const matiere = process.argv[2] || "Compétences digitales";
+const session = process.argv[3] === "rattrapage" ? "rattrapage" : "principale"; // session principale par défaut
 const LETTRES = ["A", "B", "C", "D"];
 
 async function simuler() {
@@ -11,26 +12,27 @@ async function simuler() {
   try {
     await client.query("BEGIN");
 
-    // Le créneau principal de l'épreuve choisie
+    // Le créneau de l'épreuve choisie, dans la session demandée
     const epreuve = await client.query(
       `SELECT e.id, e.concours_id, e.duree_min, cr.id AS creneau_id, cr.debut,
               cr.debut + e.duree_min * interval '1 minute' AS fin, now() AS maintenant
        FROM epreuves e
        JOIN matieres m ON m.id = e.matiere_id
-       JOIN creneaux cr ON cr.epreuve_id = e.id AND cr.session = 'principale'
-       WHERE m.nom = $1`,
-      [matiere]
+       JOIN creneaux cr ON cr.epreuve_id = e.id AND cr.session = $2
+       WHERE m.nom = $1
+       ORDER BY e.concours_id LIMIT 1`,
+      [matiere, session]
     );
     const ep = epreuve.rows[0];
     if (!ep) throw new Error(`Épreuve introuvable : ${matiere}`);
     if (ep.maintenant < ep.fin) throw new Error(`L'épreuve « ${matiere} » n'est pas encore terminée.`);
 
-    // Élèves de la session principale qui n'ont pas de copie pour cette épreuve
+    // Élèves de la session demandée qui n'ont pas de copie pour cette épreuve
     const eleves = await client.query(
       `SELECT i.eleve_id FROM inscriptions i
-       WHERE i.concours_id = $1 AND i.session = 'principale'
+       WHERE i.concours_id = $1 AND i.session = $3
          AND NOT EXISTS (SELECT 1 FROM copies cp WHERE cp.eleve_id = i.eleve_id AND cp.epreuve_id = $2)`,
-      [ep.concours_id, ep.id]
+      [ep.concours_id, ep.id, session]
     );
     const questions = await client.query("SELECT id, bonne_reponse FROM questions WHERE epreuve_id = $1", [ep.id]);
 
@@ -57,7 +59,7 @@ async function simuler() {
     }
 
     await client.query("COMMIT");
-    console.log(`${eleves.rows.length} copies simulées pour « ${matiere} ».`);
+    console.log(`${eleves.rows.length} copies simulées pour « ${matiere} » (session ${session}).`);
   } catch (err) {
     await client.query("ROLLBACK");
     console.error("Erreur, rien n'a été enregistré :", err.message);

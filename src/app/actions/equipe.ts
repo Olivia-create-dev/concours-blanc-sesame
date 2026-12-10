@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import pool from "@/lib/db";
 import { getSession } from "@/lib/session";
+import { concoursClos, dejaPublie } from "@/lib/verrou";
 
 export type EtatFormulaire = { ok?: boolean; message?: string } | undefined;
 
@@ -30,6 +31,9 @@ export async function modifierCreneau(_etat: EtatFormulaire, formData: FormData)
     [creneauId]
   );
   if (!avant.rows[0]) return { ok: false, message: "Créneau introuvable." };
+  if (await dejaPublie(avant.rows[0].concours_id)) {
+    return { ok: false, message: "Corrigé déjà publié : les horaires ne peuvent plus être modifiés." };
+  }
 
   // La saisie est une heure de Paris : PostgreSQL la convertit en date avec fuseau
   const apres = await pool.query(
@@ -54,7 +58,7 @@ export async function inscrireRattrapage(formData: FormData) {
 
   const concoursId = Number(formData.get("concoursId"));
   const eleveIds = formData.getAll("eleveId").map(Number).filter(Boolean);
-  if (eleveIds.length === 0) return;
+  if (eleveIds.length === 0 || (await dejaPublie(concoursId))) return;
 
   const res = await pool.query(
     `UPDATE inscriptions i SET session = 'rattrapage'
@@ -72,4 +76,43 @@ export async function inscrireRattrapage(formData: FormData) {
   }
   // Inscription individuelle : le bouton affiche « ✅ Inscrit » quelques secondes, puis recharge lui-même la page
   if (!formData.get("differer")) revalidatePath(`/equipe/concours/${concoursId}`);
+}
+
+// Enregistre les coefficients du concours (un par école et par matière), avec une ligne de journal par changement
+export async function modifierCoefficients(_etat: EtatFormulaire, formData: FormData): Promise<EtatFormulaire> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { ok: false, message: "Accès réservé à l'équipe." };
+  const concoursId = Number(formData.get("concoursId"));
+  if (await concoursClos(concoursId)) return { ok: false, message: "Concours clos : rouvrez-le pour modifier les coefficients." };
+
+  const actuels = (await pool.query(
+    `SELECT co.ecole_id, co.matiere_id, co.coef, ec.nom AS ecole, m.nom AS matiere
+     FROM coefficients co JOIN ecoles ec ON ec.id = co.ecole_id JOIN matieres m ON m.id = co.matiere_id
+     WHERE co.concours_id = $1`,
+    [concoursId]
+  )).rows;
+
+  // Vérifie toutes les valeurs avant d'enregistrer quoi que ce soit
+  const changements: { ecoleId: number; matiereId: number; avant: number; apres: number; cible: string }[] = [];
+  for (const c of actuels) {
+    const valeur = Number(formData.get(`c_${c.ecole_id}_${c.matiere_id}`));
+    if (!Number.isInteger(valeur) || valeur < 0 || valeur > 50) {
+      return { ok: false, message: `${c.ecole}, ${c.matiere} : coefficient entier entre 0 et 50 attendu.` };
+    }
+    if (valeur !== c.coef) changements.push({ ecoleId: c.ecole_id, matiereId: c.matiere_id, avant: c.coef, apres: valeur, cible: `${c.ecole}, ${c.matiere}` });
+  }
+  if (changements.length === 0) return { ok: true, message: "Aucune modification." };
+
+  for (const ch of changements) {
+    await pool.query(
+      "UPDATE coefficients SET coef = $4 WHERE concours_id = $1 AND ecole_id = $2 AND matiere_id = $3",
+      [concoursId, ch.ecoleId, ch.matiereId, ch.apres]
+    );
+    await pool.query(
+      "INSERT INTO journal (user_id, concours_id, action, cible, valeur_avant, valeur_apres) VALUES ($1, $2, 'modification_coefficient', $3, $4, $5)",
+      [session.userId, concoursId, ch.cible, String(ch.avant), String(ch.apres)]
+    );
+  }
+  revalidatePath(`/equipe/concours/${concoursId}`);
+  return { ok: true, message: `${changements.length} coefficient${changements.length > 1 ? "s" : ""} modifié${changements.length > 1 ? "s" : ""} : moyennes et rangs recalculés.` };
 }

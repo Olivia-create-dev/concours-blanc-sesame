@@ -4,11 +4,14 @@ import pool from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { classementDuConcours } from "@/lib/resultats";
 import { formatHeure, formatJour, heureServeur } from "@/lib/epreuves";
+import { finDesSessions } from "@/lib/verrou";
 import FilAriane from "../../FilAriane";
 import FormHoraire from "./FormHoraire";
 import ImportPdf from "./ImportPdf";
 import BoutonRattrapage from "./BoutonRattrapage";
 import RattrapageGroupe from "./RattrapageGroupe";
+import ClotureConcours from "./ClotureConcours";
+import FormCoefficients from "./FormCoefficients";
 
 // Laisse le temps à l'IA de lire un PDF (en secondes)
 export const maxDuration = 120;
@@ -32,6 +35,9 @@ const ACTIONS: Record<string, string> = {
   validation_corrige: "Corrigé validé",
   reponse_tranchee: "Réponse tranchée (écart IA)",
   inscription_rattrapage: "Inscription au rattrapage",
+  cloture_concours: "Clôture du concours",
+  reouverture_concours: "Réouverture du concours",
+  modification_coefficient: "Coefficient modifié",
   modification_reponse: "Bonne réponse modifiée",
 };
 
@@ -52,7 +58,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
   if (!session) redirect("/connexion");
 
   const concoursId = Number((await params).id);
-  const concours = (await pool.query("SELECT id, nom, statut FROM concours WHERE id = $1", [concoursId])).rows[0];
+  const concours = (await pool.query("SELECT id, nom, statut, clos_le FROM concours WHERE id = $1", [concoursId])).rows[0];
   if (!concours) redirect("/equipe");
 
   // Épreuves, créneaux et nombre de copies rendues par créneau
@@ -102,6 +108,24 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
 
   const { matieres, notes, parEcole, nbClasses } = await classementDuConcours(concoursId);
   const ecoles = [...parEcole.values()];
+  const clos = concours.statut === "clos";
+  // Corrigé déjà publié une fois : plus de reprogrammation ni d'inscription au rattrapage, même après réouverture
+  const publie = concours.clos_le != null;
+
+  // Coefficients du concours, regroupés par école
+  const coefsParEcole = new Map<number, { id: number; nom: string; coefs: Record<number, number> }>();
+  for (const c of (await pool.query(
+    `SELECT ec.id, ec.nom, co.matiere_id, co.coef FROM coefficients co JOIN ecoles ec ON ec.id = co.ecole_id
+     WHERE co.concours_id = $1 ORDER BY ec.id`,
+    [concoursId]
+  )).rows) {
+    if (!coefsParEcole.has(c.id)) coefsParEcole.set(c.id, { id: c.id, nom: c.nom, coefs: {} });
+    coefsParEcole.get(c.id)!.coefs[c.matiere_id] = c.coef;
+  }
+  const fin = await finDesSessions(concoursId);
+  const attente = fin && fin.getTime() > heureServeur()
+    ? `Clôture possible après la dernière épreuve : ${formatJour(fin)}, ${formatHeure(fin)}`
+    : undefined;
   const maintenant = heureServeur();
 
   // Heure de fin de chaque épreuve, par session
@@ -129,18 +153,33 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
   return (
     <main className="min-h-screen bg-slate-100 p-6 text-slate-900">
       <div className="mx-auto max-w-6xl space-y-6">
-        <header>
+        <header className="space-y-2">
           <FilAriane etapes={[{ libelle: "Concours", href: "/equipe" }, { libelle: concours.nom }]} />
-          <h1 className="text-2xl font-bold">{concours.nom}</h1>
-          <p className="text-sm text-slate-500">{eleves.length} élèves inscrits, {nbClasses} classés à ce jour</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold">{concours.nom}</h1>
+              <p className="text-sm text-slate-500">
+                {eleves.length} élèves inscrits, {nbClasses} classés {clos ? "(résultats définitifs)" : "à ce jour"}
+              </p>
+            </div>
+            <ClotureConcours concoursId={concoursId} clos={clos} attente={attente} />
+          </div>
         </header>
+
+        {/* Concours clos : résultats figés et corrigé visible par les élèves */}
+        {clos && (
+          <p className="rounded-xl border border-green-300 bg-green-50 p-3 text-sm">
+            🔒 Concours clos le {formatJour(new Date(concours.clos_le))} à {formatHeure(new Date(concours.clos_le))} :
+            notes et rangs définitifs, corrigé visible par les élèves. Plus aucune modification possible sans réouverture.
+          </p>
+        )}
 
         {/* Alerte : élèves absents à une épreuve déjà terminée */}
         {enAlerte.length > 0 && (
           <section className="rounded-xl border border-amber-300 bg-amber-50 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">⚠️ {enAlerte.length} élève{enAlerte.length > 1 ? "s" : ""} non classé{enAlerte.length > 1 ? "s" : ""} pour absence</h2>
-              {enAlerte.some((s) => s.session === "principale") && (
+              {!publie && enAlerte.some((s) => s.session === "principale") && (
                 <RattrapageGroupe concoursId={concoursId}
                   eleveIds={enAlerte.filter((s) => s.session === "principale").map((s) => s.id)} />
               )}
@@ -149,7 +188,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
               {enAlerte.map((s) => (
                 <li key={s.id}>
                   {s.prenom} {s.nom} (session {s.session}) : {s.absences.map((m) => m.nom).join(", ")}
-                  {s.session === "principale" && (
+                  {!publie && s.session === "principale" && (
                     <span className="ml-2"><BoutonRattrapage concoursId={concoursId} eleveId={s.id} /></span>
                   )}
                 </li>
@@ -191,6 +230,8 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
                         <Link href={`/equipe/concours/${concoursId}/import/${p.import_attente}`} className="font-medium text-red-700 underline">
                           Import en attente de validation
                         </Link>
+                      ) : clos ? (
+                        <span className="text-slate-500">Verrouillé (concours clos)</span>
                       ) : Number(p.nb_copies) > 0 ? (
                         <span className="text-slate-500">Verrouillé (copies rendues)</span>
                       ) : (
@@ -236,7 +277,9 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
                   <td className="p-3 font-medium">{c.matiere} ({c.duree_min} min)</td>
                   <td className="p-3">{c.session}</td>
                   <td className="p-3">
-                    <FormHoraire creneauId={c.creneau_id} valeur={versChamp(new Date(c.debut))} verrouille={Number(c.nb_copies) > 0} />
+                    <FormHoraire creneauId={c.creneau_id} valeur={versChamp(new Date(c.debut))}
+                      libelle={`${formatJour(new Date(c.debut))}, ${formatHeure(new Date(c.debut))}`}
+                      verrouille={publie || Number(c.nb_copies) > 0} />
                   </td>
                   <td className="p-3">{c.nb_rendues} / {c.nb_inscrits}</td>
                 </tr>
@@ -246,7 +289,15 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
         </section>
 
         <section className="overflow-x-auto rounded-xl bg-white shadow">
-          <h2 className="p-4 text-lg font-semibold">Notes sur 20 et classement provisoire</h2>
+          <h2 className="p-4 text-lg font-semibold">Coefficients par école</h2>
+          <p className="px-4 pb-2 text-sm text-slate-500">
+            Propres à ce concours. Une modification recalcule aussitôt les moyennes et les rangs, et elle est inscrite au journal.
+          </p>
+          <FormCoefficients concoursId={concoursId} ecoles={[...coefsParEcole.values()]} matieres={matieres} verrouille={clos} />
+        </section>
+
+        <section className="overflow-x-auto rounded-xl bg-white shadow">
+          <h2 className="p-4 text-lg font-semibold">Notes sur 20 et classement {clos ? "définitif" : "provisoire"}</h2>
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-slate-500">
               <tr>
@@ -267,7 +318,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
                     ) : (
                       <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Principale</span>
                     )}
-                    {s.session === "principale" && s.absences.length > 0 && (
+                    {!publie && s.session === "principale" && s.absences.length > 0 && (
                       <div className="mt-1"><BoutonRattrapage concoursId={concoursId} eleveId={s.id} /></div>
                     )}
                   </td>

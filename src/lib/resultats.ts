@@ -116,3 +116,40 @@ export async function resultatsDeLEleve(concoursId: number, eleveId: number) {
 
   return { notes: notesEleve, epreuvesRestantes, ecoles };
 }
+
+// Résultats définitifs d'un élève, lus dans les tables remplies à la clôture
+export async function resultatsDefinitifs(concoursId: number, eleveId: number) {
+  const notes = (await pool.query(
+    `SELECT m.id AS matiere_id, m.nom AS matiere, rn.note
+     FROM epreuves e JOIN matieres m ON m.id = e.matiere_id
+     LEFT JOIN resultats_notes rn ON rn.concours_id = e.concours_id AND rn.matiere_id = m.id AND rn.eleve_id = $2
+     WHERE e.concours_id = $1 ORDER BY m.ordre`,
+    [concoursId, eleveId]
+  )).rows;
+
+  const ecoles = (await pool.query(
+    `SELECT ec.nom AS ecole, re.statut, re.moyenne, re.rang,
+            (SELECT COUNT(*) FROM resultats_ecoles r2
+             WHERE r2.concours_id = re.concours_id AND r2.ecole_id = re.ecole_id AND r2.statut = 'classe') AS nb_classes
+     FROM resultats_ecoles re JOIN ecoles ec ON ec.id = re.ecole_id
+     WHERE re.concours_id = $1 AND re.eleve_id = $2 ORDER BY ec.id`,
+    [concoursId, eleveId]
+  )).rows;
+
+  const notesEleve: NoteEpreuve[] = notes.map((n) => ({
+    matiereId: n.matiere_id,
+    matiere: n.matiere,
+    note: n.note === null ? null : Number(n.note),
+  }));
+  return {
+    notes: notesEleve,
+    epreuvesRestantes: notesEleve.filter((n) => n.note === null).length,
+    ecoles: ecoles.map((e): ResultatEcole => ({
+      ecole: e.ecole,
+      statut: e.statut,
+      moyenne: e.moyenne === null ? null : Number(e.moyenne),
+      rang: e.rang,
+      nbClasses: Number(e.nb_classes),
+    })),
+  };
+}

@@ -3,6 +3,9 @@
 import { redirect } from "next/navigation";
 import pool from "@/lib/db";
 import { getSession } from "@/lib/session";
+import { revalidatePath } from "next/cache";
+import { classementDuConcours } from "@/lib/resultats";
+import { finDesSessions } from "@/lib/verrou";
 
 // Crée un concours en brouillon en reprenant le précédent : épreuves, coefficients, horaires et élèves
 export async function creerConcours() {
@@ -69,4 +72,80 @@ export async function creerConcours() {
     client.release();
   }
   redirect(`/equipe/concours/${nouveauId}`);
+}
+
+// Clôture : notes et rangs définitifs enregistrés dans les tables de résultats, concours verrouillé
+export async function cloreConcours(formData: FormData): Promise<{ erreur?: string }> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") redirect("/connexion");
+  const concoursId = Number(formData.get("concoursId"));
+
+  // Pas de clôture tant qu'une session (rattrapage compris) n'est pas terminée
+  const fin = await finDesSessions(concoursId);
+  if (fin && fin.getTime() > Date.now()) {
+    return { erreur: "Clôture impossible : des élèves doivent encore composer (session de rattrapage en cours ou à venir)." };
+  }
+
+  const { notes, parEcole, nbClasses } = await classementDuConcours(concoursId);
+  const inscrits = (await pool.query("SELECT eleve_id FROM inscriptions WHERE concours_id = $1", [concoursId]))
+    .rows.map((r) => r.eleve_id as number);
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("DELETE FROM resultats_notes WHERE concours_id = $1", [concoursId]);
+    await client.query("DELETE FROM resultats_ecoles WHERE concours_id = $1", [concoursId]);
+
+    // Notes définitives de chaque copie rendue
+    for (const [eleveId, notesEleve] of notes) {
+      for (const [matiereId, note] of notesEleve) {
+        await client.query(
+          "INSERT INTO resultats_notes (concours_id, eleve_id, matiere_id, note) VALUES ($1, $2, $3, $4)",
+          [concoursId, eleveId, matiereId, note]
+        );
+      }
+    }
+
+    // Moyenne et rang définitifs par école ; un élève sans toutes ses notes est « non classé »
+    for (const [ecoleId, ecole] of parEcole) {
+      for (const eleveId of inscrits) {
+        const classe = ecole.moyennes.has(eleveId);
+        await client.query(
+          "INSERT INTO resultats_ecoles (concours_id, eleve_id, ecole_id, moyenne, rang, statut) VALUES ($1, $2, $3, $4, $5, $6)",
+          [concoursId, eleveId, ecoleId, ecole.moyennes.get(eleveId) ?? null, ecole.rangs.get(eleveId) ?? null, classe ? "classe" : "non_classe"]
+        );
+      }
+    }
+
+    await client.query("UPDATE concours SET statut = 'clos', clos_le = now() WHERE id = $1", [concoursId]);
+    await client.query(
+      "INSERT INTO journal (user_id, concours_id, action, cible, valeur_apres) VALUES ($1, $2, 'cloture_concours', 'Concours clos', $3)",
+      [session.userId, concoursId, `${nbClasses} élèves classés, ${inscrits.length - nbClasses} non classés`]
+    );
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+  revalidatePath(`/equipe/concours/${concoursId}`);
+  return {};
+}
+
+// Réouverture : les résultats redeviennent provisoires, et les modifications sont de nouveau possibles
+export async function rouvrirConcours(formData: FormData) {
+  const session = await getSession();
+  if (!session || session.role !== "admin") redirect("/connexion");
+  const concoursId = Number(formData.get("concoursId"));
+
+  // clos_le est conservé : il rappelle que le corrigé a déjà été publié
+  await pool.query("UPDATE concours SET statut = 'publie' WHERE id = $1 AND statut = 'clos'", [concoursId]);
+  await pool.query("DELETE FROM resultats_notes WHERE concours_id = $1", [concoursId]);
+  await pool.query("DELETE FROM resultats_ecoles WHERE concours_id = $1", [concoursId]);
+  await pool.query(
+    "INSERT INTO journal (user_id, concours_id, action, cible, valeur_avant, valeur_apres) VALUES ($1, $2, 'reouverture_concours', 'Concours rouvert', 'clos', 'publié')",
+    [session.userId, concoursId]
+  );
+  revalidatePath(`/equipe/concours/${concoursId}`);
 }

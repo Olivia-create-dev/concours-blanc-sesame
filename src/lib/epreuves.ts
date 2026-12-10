@@ -7,6 +7,7 @@ export type EpreuveEleve = {
   epreuveId: number;
   concoursId: number;
   concours: string;
+  concoursClos: boolean;
   session: "principale" | "rattrapage";
   matiere: string;
   dureeMin: number;
@@ -37,10 +38,10 @@ export async function epreuvesDeLEleve(eleveId: number): Promise<EpreuveEleve[]>
   await cloreCopiesExpirees(eleveId);
 
   const res = await pool.query(
-    `SELECT e.id AS epreuve_id, c.id AS concours_id, c.nom AS concours, i.session, m.nom AS matiere, e.duree_min, e.nb_questions,
+    `SELECT e.id AS epreuve_id, c.id AS concours_id, c.nom AS concours, c.statut AS concours_statut, i.session, m.nom AS matiere, e.duree_min, e.nb_questions,
             COALESCE(crc.id, cr.id) AS creneau_id, COALESCE(crc.debut, cr.debut) AS debut, cp.id AS copie_id, cp.rendue_le
      FROM inscriptions i
-     JOIN concours c ON c.id = i.concours_id AND c.statut IN ('publie', 'rattrapage')
+     JOIN concours c ON c.id = i.concours_id AND c.statut IN ('publie', 'rattrapage', 'clos')
      JOIN epreuves e ON e.concours_id = i.concours_id
      JOIN matieres m ON m.id = e.matiere_id
      JOIN creneaux cr ON cr.epreuve_id = e.id AND cr.session = i.session
@@ -56,15 +57,18 @@ export async function epreuvesDeLEleve(eleveId: number): Promise<EpreuveEleve[]>
     const debut = new Date(r.debut);
     const fin = new Date(debut.getTime() + r.duree_min * 60_000);
 
+    // Concours clos : une épreuve sans copie rendue est définitivement « non passée »
+    const clos = r.concours_statut === "clos";
     let etat: EtatEpreuve = "non_passee";
     if (r.rendue_le) etat = "rendue";
-    else if (maintenant < debut.getTime()) etat = "a_venir";
-    else if (maintenant < fin.getTime()) etat = "en_cours";
+    else if (!clos && maintenant < debut.getTime()) etat = "a_venir";
+    else if (!clos && maintenant < fin.getTime()) etat = "en_cours";
 
     return {
       epreuveId: r.epreuve_id,
       concoursId: r.concours_id,
       concours: r.concours,
+      concoursClos: clos,
       session: r.session,
       matiere: r.matiere,
       dureeMin: r.duree_min,

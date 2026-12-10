@@ -5,6 +5,7 @@ import pool from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { demanderJson, extraireTextePdf } from "@/lib/ia";
 import { questionsEnEcart } from "@/lib/ecarts";
+import { epreuveVerrouillee } from "@/lib/verrou";
 import { controlerSujet, INSTRUCTIONS_SUJET, SCHEMA_SUJET, type SujetExtrait } from "@/lib/import-sujet";
 import {
   controlerCorrige,
@@ -36,6 +37,7 @@ export async function importerSujet(_etat: EtatImport, formData: FormData): Prom
 
   const epreuve = (await pool.query("SELECT concours_id, nb_questions FROM epreuves WHERE id = $1", [epreuveId])).rows[0];
   if (!epreuve) return { erreur: "Épreuve introuvable." };
+  if (await epreuveVerrouillee(epreuveId)) return { erreur: "Concours clos : plus aucune modification possible." };
 
   let importId: number;
   try {
@@ -74,6 +76,7 @@ export async function validerSujet(_etat: EtatImport, formData: FormData): Promi
     [importId]
   )).rows[0];
   if (!imp || imp.statut !== "a_valider") return { erreur: "Cet import n'est plus en attente de validation." };
+  if (await epreuveVerrouillee(imp.epreuve_id)) return { erreur: "Concours clos : plus aucune modification possible." };
 
   // Le sujet tel que relu par l'équipe (champs du formulaire)
   const sujet = imp.json_extrait as SujetExtrait;
@@ -172,6 +175,7 @@ export async function enregistrerQuestions(_etat: EtatEdition, formData: FormDat
     [epreuveId]
   )).rows[0];
   if (!epreuve) return { ok: false, message: "Épreuve introuvable." };
+  if (await epreuveVerrouillee(epreuveId)) return { ok: false, message: "Concours clos : plus aucune modification possible." };
 
   const questions = (await pool.query(
     "SELECT id, numero, enonce, choix_a, choix_b, choix_c, choix_d, bonne_reponse FROM questions WHERE epreuve_id = $1 ORDER BY numero",
@@ -249,6 +253,7 @@ export async function importerCorrige(_etat: EtatImport, formData: FormData): Pr
 
   const epreuve = (await pool.query("SELECT concours_id, nb_questions FROM epreuves WHERE id = $1", [epreuveId])).rows[0];
   if (!epreuve) return { erreur: "Épreuve introuvable." };
+  if (await epreuveVerrouillee(epreuveId)) return { erreur: "Concours clos : plus aucune modification possible." };
 
   // Le corrigé s'appuie sur les questions déjà validées
   const questions = (await pool.query(
@@ -309,6 +314,7 @@ export async function validerCorrige(_etat: EtatImport, formData: FormData): Pro
     [importId]
   )).rows[0];
   if (!imp || imp.statut !== "a_valider") return { erreur: "Cet import n'est plus en attente de validation." };
+  if (await epreuveVerrouillee(imp.epreuve_id)) return { erreur: "Concours clos : plus aucune modification possible." };
 
   const corrige = imp.json_extrait as CorrigeExtrait;
   const anomalies = imp.anomalies as AnomaliesCorrige;
