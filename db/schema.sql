@@ -162,6 +162,7 @@ CREATE TABLE resultats_ecoles (
 CREATE TABLE journal (
   id SERIAL PRIMARY KEY,
   user_id INTEGER REFERENCES users(id),
+  concours_id INTEGER REFERENCES concours(id) ON DELETE CASCADE, -- concours concerné, pour l'afficher sur son tableau de bord
   action VARCHAR(100) NOT NULL,
   cible VARCHAR(255) NOT NULL,
   valeur_avant TEXT,

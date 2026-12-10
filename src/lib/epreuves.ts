@@ -7,6 +7,7 @@ export type EpreuveEleve = {
   epreuveId: number;
   concoursId: number;
   concours: string;
+  session: "principale" | "rattrapage";
   matiere: string;
   dureeMin: number;
   nbQuestions: number;
@@ -30,19 +31,21 @@ export async function cloreCopiesExpirees(eleveId: number) {
   );
 }
 
-// Les épreuves de l'élève, dans l'ordre du concours, avec leur créneau (principal ou rattrapage)
+// Les épreuves de l'élève, dans l'ordre du concours ; le créneau affiché est celui de sa copie s'il a déjà composé,
+// sinon celui de sa session (principale ou rattrapage)
 export async function epreuvesDeLEleve(eleveId: number): Promise<EpreuveEleve[]> {
   await cloreCopiesExpirees(eleveId);
 
   const res = await pool.query(
-    `SELECT e.id AS epreuve_id, c.id AS concours_id, c.nom AS concours, m.nom AS matiere, e.duree_min, e.nb_questions,
-            cr.id AS creneau_id, cr.debut, cp.id AS copie_id, cp.rendue_le
+    `SELECT e.id AS epreuve_id, c.id AS concours_id, c.nom AS concours, i.session, m.nom AS matiere, e.duree_min, e.nb_questions,
+            COALESCE(crc.id, cr.id) AS creneau_id, COALESCE(crc.debut, cr.debut) AS debut, cp.id AS copie_id, cp.rendue_le
      FROM inscriptions i
      JOIN concours c ON c.id = i.concours_id AND c.statut IN ('publie', 'rattrapage')
      JOIN epreuves e ON e.concours_id = i.concours_id
      JOIN matieres m ON m.id = e.matiere_id
      JOIN creneaux cr ON cr.epreuve_id = e.id AND cr.session = i.session
      LEFT JOIN copies cp ON cp.epreuve_id = e.id AND cp.eleve_id = i.eleve_id
+     LEFT JOIN creneaux crc ON crc.id = cp.creneau_id
      WHERE i.eleve_id = $1
      ORDER BY c.id, m.ordre`,
     [eleveId]
@@ -62,6 +65,7 @@ export async function epreuvesDeLEleve(eleveId: number): Promise<EpreuveEleve[]>
       epreuveId: r.epreuve_id,
       concoursId: r.concours_id,
       concours: r.concours,
+      session: r.session,
       matiere: r.matiere,
       dureeMin: r.duree_min,
       nbQuestions: r.nb_questions,

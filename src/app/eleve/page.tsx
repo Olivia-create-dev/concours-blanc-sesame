@@ -31,7 +31,12 @@ export default async function AccueilEleve() {
         <header className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold">Bonjour {res.rows[0]?.prenom}</h1>
-            <p className="text-sm text-slate-500">{epreuves[0]?.concours ?? "Aucun concours en cours"}</p>
+            <p className="text-sm text-slate-500">
+              {epreuves[0]?.concours ?? "Aucun concours en cours"}
+              {epreuves[0]?.session === "rattrapage" && (
+                <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Session de rattrapage</span>
+              )}
+            </p>
           </div>
           <form action={seDeconnecter}>
             <button type="submit" className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm">Se déconnecter</button>

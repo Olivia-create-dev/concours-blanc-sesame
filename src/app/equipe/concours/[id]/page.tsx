@@ -7,6 +7,8 @@ import { formatHeure, formatJour, heureServeur } from "@/lib/epreuves";
 import FilAriane from "../../FilAriane";
 import FormHoraire from "./FormHoraire";
 import ImportPdf from "./ImportPdf";
+import BoutonRattrapage from "./BoutonRattrapage";
+import RattrapageGroupe from "./RattrapageGroupe";
 
 // Laisse le temps à l'IA de lire un PDF (en secondes)
 export const maxDuration = 120;
@@ -29,6 +31,7 @@ const ACTIONS: Record<string, string> = {
   modification_question: "Question modifiée",
   validation_corrige: "Corrigé validé",
   reponse_tranchee: "Réponse tranchée (écart IA)",
+  inscription_rattrapage: "Inscription au rattrapage",
   modification_reponse: "Bonne réponse modifiée",
 };
 
@@ -135,11 +138,20 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
         {/* Alerte : élèves absents à une épreuve déjà terminée */}
         {enAlerte.length > 0 && (
           <section className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-            <h2 className="font-semibold">⚠️ {enAlerte.length} élève{enAlerte.length > 1 ? "s" : ""} non classé{enAlerte.length > 1 ? "s" : ""} pour absence</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold">⚠️ {enAlerte.length} élève{enAlerte.length > 1 ? "s" : ""} non classé{enAlerte.length > 1 ? "s" : ""} pour absence</h2>
+              {enAlerte.some((s) => s.session === "principale") && (
+                <RattrapageGroupe concoursId={concoursId}
+                  eleveIds={enAlerte.filter((s) => s.session === "principale").map((s) => s.id)} />
+              )}
+            </div>
             <ul className="mt-2 list-inside list-disc text-sm">
               {enAlerte.map((s) => (
                 <li key={s.id}>
                   {s.prenom} {s.nom} (session {s.session}) : {s.absences.map((m) => m.nom).join(", ")}
+                  {s.session === "principale" && (
+                    <span className="ml-2"><BoutonRattrapage concoursId={concoursId} eleveId={s.id} /></span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -239,6 +251,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
             <thead className="bg-slate-50 text-left text-slate-500">
               <tr>
                 <th className="p-3">Élève</th>
+                <th className="p-3">Session</th>
                 {matieres.map((m) => <th key={m.id} className="p-3 text-right">{m.nom}</th>)}
                 {ecoles.map((e) => <th key={e.nom} className="p-3 text-right">{e.nom}</th>)}
               </tr>
@@ -246,9 +259,17 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
             <tbody>
               {tries.map((s) => (
                 <tr key={s.id} className="border-t border-slate-100">
-                  <td className="p-3 font-medium">
-                    {s.prenom} {s.nom}
-                    {s.session === "rattrapage" && <span className="ml-1 text-xs text-slate-500">(rattrapage)</span>}
+                  <td className="p-3 font-medium">{s.prenom} {s.nom}</td>
+                  {/* Session de l'élève ; un élève absent à une épreuve terminée peut être inscrit au rattrapage */}
+                  <td className="whitespace-nowrap p-3">
+                    {s.session === "rattrapage" ? (
+                      <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Rattrapage</span>
+                    ) : (
+                      <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Principale</span>
+                    )}
+                    {s.session === "principale" && s.absences.length > 0 && (
+                      <div className="mt-1"><BoutonRattrapage concoursId={concoursId} eleveId={s.id} /></div>
+                    )}
                   </td>
                   {matieres.map((m) => {
                     const note = notes.get(s.id)?.get(m.id);
