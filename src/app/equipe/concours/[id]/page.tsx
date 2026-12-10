@@ -339,7 +339,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
                       <td className="p-3">
                         <FormHoraire creneauId={c.creneau_id} valeur={versChamp(new Date(c.debut))}
                           libelle={`${formatJour(new Date(c.debut))}, ${formatHeure(new Date(c.debut))}`}
-                          verrouille={publie || Number(c.nb_copies) > 0} />
+                          verrouille={publie || Number(c.nb_copies) > 0 || (!brouillon && new Date(c.debut).getTime() <= maintenant)} />
                       </td>
                       <td className="p-3">{c.nb_rendues} / {c.nb_inscrits}</td>
                     </tr>

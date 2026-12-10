@@ -15,6 +15,9 @@ const LIBELLES: Record<EtatEpreuve, string> = {
   non_passee: "Non passée",
 };
 
+// Épreuves terminées sans copie : elles ne peuvent plus être passées dans cette session
+const nonPassees = (liste: { etat: EtatEpreuve }[]) => liste.filter((e) => e.etat === "non_passee").length;
+
 // Accueil élève : prochaine épreuve, puis pour chaque concours ses épreuves et ses résultats provisoires ou définitifs
 export default async function AccueilEleve() {
   const session = await getSession();
@@ -121,7 +124,9 @@ export default async function AccueilEleve() {
                   <p className="text-sm text-slate-600">
                     {clos
                       ? `Non classé : ${resultats.epreuvesRestantes} épreuve${resultats.epreuvesRestantes > 1 ? "s" : ""} non passée${resultats.epreuvesRestantes > 1 ? "s" : ""}.`
-                      : `Non classé : il reste ${resultats.epreuvesRestantes} épreuve${resultats.epreuvesRestantes > 1 ? "s" : ""} à passer. Le classement s'affiche quand toutes les épreuves sont rendues.`}
+                      : nonPassees(liste) > 0
+                        ? `Non classé : ${nonPassees(liste)} épreuve${nonPassees(liste) > 1 ? "s" : ""} terminée${nonPassees(liste) > 1 ? "s" : ""} sans copie. L'équipe pédagogique peut vous inscrire à la session de rattrapage.`
+                        : `Non classé : il reste ${resultats.epreuvesRestantes} épreuve${resultats.epreuvesRestantes > 1 ? "s" : ""} à passer. Le classement s'affiche quand toutes les épreuves sont rendues.`}
                   </p>
                 ) : (
                   <table className="mt-3 w-full text-sm">

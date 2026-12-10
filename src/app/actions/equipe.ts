@@ -37,6 +37,11 @@ export async function modifierCreneau(_etat: EtatFormulaire, formData: FormData)
   if (await dejaPublie(avant.rows[0].concours_id)) {
     return { ok: false, message: "Corrigé déjà publié : les horaires ne peuvent plus être modifiés." };
   }
+  // Concours publié : une épreuve déjà commencée garde son horaire
+  const statut = (await pool.query("SELECT statut FROM concours WHERE id = $1", [avant.rows[0].concours_id])).rows[0]?.statut;
+  if (statut !== "brouillon" && new Date(avant.rows[0].debut).getTime() <= Date.now()) {
+    return { ok: false, message: "Cette épreuve a déjà commencé : horaire verrouillé." };
+  }
 
   // La saisie est une heure de Paris : PostgreSQL la convertit en date avec fuseau
   const apres = await pool.query(
