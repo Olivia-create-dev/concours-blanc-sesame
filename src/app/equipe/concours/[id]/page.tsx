@@ -12,6 +12,8 @@ import BoutonRattrapage from "./BoutonRattrapage";
 import RattrapageGroupe from "./RattrapageGroupe";
 import ClotureConcours from "./ClotureConcours";
 import FormCoefficients from "./FormCoefficients";
+import PublierConcours from "./PublierConcours";
+import AjoutEleve from "./AjoutEleve";
 import { BoutonExplications } from "./import/[importId]/ValidationExplications";
 
 // Laisse le temps à l'IA de lire un PDF (en secondes)
@@ -41,6 +43,9 @@ const ACTIONS: Record<string, string> = {
   modification_coefficient: "Coefficient modifié",
   modification_reponse: "Bonne réponse modifiée",
   validation_explications: "Explications validées",
+  publication_concours: "Concours publié",
+  ajout_eleve: "Élève ajouté",
+  nouveau_code_eleve: "Nouveau code d'accès",
 };
 
 // Valeur du journal affichée simplement : date à l'heure de Paris, ou texte des champs modifiés
@@ -117,6 +122,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
   const { matieres, notes, parEcole, nbClasses } = await classementDuConcours(concoursId);
   const ecoles = [...parEcole.values()];
   const clos = concours.statut === "clos";
+  const brouillon = concours.statut === "brouillon";
   // Corrigé déjà publié une fois : plus de reprogrammation ni d'inscription au rattrapage, même après réouverture
   const publie = concours.clos_le != null;
 
@@ -147,7 +153,8 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
   // Élève non classé : épreuves terminées sans copie (absences) et épreuves encore à venir
   const situation = eleves.map((el) => {
     const manquantes = matieres.filter((m) => !notes.get(el.id)?.has(m.id));
-    const absences = manquantes.filter((m) => (finParEpreuve.get(`${m.nom}|${el.session}`) ?? 0) < maintenant);
+    // Un brouillon n'est pas encore visible des élèves : personne ne peut y être absent
+    const absences = brouillon ? [] : manquantes.filter((m) => (finParEpreuve.get(`${m.nom}|${el.session}`) ?? 0) < maintenant);
     return { ...el, manquantes, absences };
   });
   const enAlerte = situation.filter((s) => s.absences.length > 0);
@@ -170,9 +177,18 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
                 {eleves.length} élèves inscrits, {nbClasses} classés {clos ? "(résultats définitifs)" : "à ce jour"}
               </p>
             </div>
-            <ClotureConcours concoursId={concoursId} clos={clos} attente={attente} />
+            {brouillon
+              ? <PublierConcours concoursId={concoursId} />
+              : <ClotureConcours concoursId={concoursId} clos={clos} attente={attente} />}
           </div>
         </header>
+
+        {/* Brouillon : rien n'est visible côté élèves avant la publication */}
+        {brouillon && (
+          <p className="rounded-xl border border-slate-300 bg-white p-3 text-sm">
+            📝 Brouillon : les élèves ne voient pas encore ce concours. Préparez les épreuves, les horaires et les élèves, puis publiez-le.
+          </p>
+        )}
 
         {/* Concours clos : résultats figés et corrigé visible par les élèves */}
         {clos && (
@@ -299,6 +315,14 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
             </tbody>
           </table>
         </section>
+
+        {/* Ajout d'un élève ou nouveau code d'accès, sans passer par un développeur */}
+        {!clos && (
+          <section className="space-y-3 rounded-xl bg-white p-4 shadow">
+            <h2 className="text-lg font-semibold">Ajouter un élève</h2>
+            <AjoutEleve concoursId={concoursId} />
+          </section>
+        )}
 
         <section className="overflow-x-auto rounded-xl bg-white shadow">
           <h2 className="p-4 text-lg font-semibold">Coefficients par école</h2>

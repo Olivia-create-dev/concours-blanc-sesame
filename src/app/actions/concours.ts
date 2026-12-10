@@ -149,3 +149,42 @@ export async function rouvrirConcours(formData: FormData) {
   );
   revalidatePath(`/equipe/concours/${concoursId}`);
 }
+
+// Publication : le concours devient visible par les élèves inscrits, seulement s'il est complet
+export async function publierConcours(formData: FormData): Promise<{ erreurs?: string[] }> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") redirect("/connexion");
+  const concoursId = Number(formData.get("concoursId"));
+
+  const concours = (await pool.query("SELECT statut FROM concours WHERE id = $1", [concoursId])).rows[0];
+  if (concours?.statut !== "brouillon") return { erreurs: ["Ce concours est déjà publié."] };
+
+  // Chaque épreuve : sujet complet, corrigé complet, horaire de la session principale encore à venir
+  const epreuves = (await pool.query(
+    `SELECT m.nom, e.nb_questions,
+            (SELECT COUNT(*) FROM questions q WHERE q.epreuve_id = e.id) AS nb_questions_validees,
+            (SELECT COUNT(*) FROM questions q WHERE q.epreuve_id = e.id AND q.bonne_reponse IS NOT NULL) AS nb_corrigees,
+            (SELECT cr.debut FROM creneaux cr WHERE cr.epreuve_id = e.id AND cr.session = 'principale') AS debut
+     FROM epreuves e JOIN matieres m ON m.id = e.matiere_id
+     WHERE e.concours_id = $1 ORDER BY m.ordre`,
+    [concoursId]
+  )).rows;
+
+  const erreurs: string[] = [];
+  for (const e of epreuves) {
+    if (Number(e.nb_questions_validees) !== e.nb_questions) erreurs.push(`${e.nom} : sujet incomplet.`);
+    else if (Number(e.nb_corrigees) !== e.nb_questions) erreurs.push(`${e.nom} : corrigé manquant.`);
+    if (!e.debut || new Date(e.debut).getTime() <= Date.now()) erreurs.push(`${e.nom} : l'horaire de la session principale doit être à venir.`);
+  }
+  const inscrits = Number((await pool.query("SELECT COUNT(*) AS n FROM inscriptions WHERE concours_id = $1", [concoursId])).rows[0].n);
+  if (inscrits === 0) erreurs.push("Aucun élève inscrit.");
+  if (erreurs.length) return { erreurs };
+
+  await pool.query("UPDATE concours SET statut = 'publie' WHERE id = $1 AND statut = 'brouillon'", [concoursId]);
+  await pool.query(
+    "INSERT INTO journal (user_id, concours_id, action, cible, valeur_avant, valeur_apres) VALUES ($1, $2, 'publication_concours', 'Concours publié', 'brouillon', $3)",
+    [session.userId, concoursId, `publié pour ${inscrits} élèves`]
+  );
+  revalidatePath(`/equipe/concours/${concoursId}`);
+  return {};
+}
