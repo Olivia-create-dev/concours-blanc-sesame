@@ -5,7 +5,8 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import pool from "@/lib/db";
 import { getSession } from "@/lib/session";
-import { concoursClos, dejaPublie } from "@/lib/verrou";
+import { concoursClos, dejaPublie, inscriptionsFermees } from "@/lib/verrou";
+import { extraireTextePdf } from "@/lib/ia";
 
 export type EtatFormulaire = { ok?: boolean; message?: string } | undefined;
 
@@ -139,10 +140,16 @@ export async function ajouterEleve(_etat: EtatAjoutEleve, formData: FormData): P
   if (!prenom || !nom || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { ok: false, message: "Renseignez le prénom, le nom et un email valide." };
   }
-  if (await concoursClos(concoursId)) return { ok: false, message: "Concours clos : plus aucune inscription possible." };
-
   const existant = (await pool.query("SELECT id, role, prenom, nom FROM users WHERE email = $1", [email])).rows[0];
   if (existant?.role === "admin") return { ok: false, message: "Cet email appartient à un compte de l'équipe." };
+
+  // Inscriptions closes : seul un élève déjà inscrit peut encore recevoir un nouveau code (code perdu)
+  if (await inscriptionsFermees(concoursId)) {
+    const inscrit = existant && (await pool.query(
+      "SELECT 1 FROM inscriptions WHERE concours_id = $1 AND eleve_id = $2", [concoursId, existant.id]
+    )).rowCount;
+    if (!inscrit) return { ok: false, message: "Inscriptions closes : la session principale a déjà commencé." };
+  }
 
   // Le code n'est affiché qu'une fois : seule sa version hachée est enregistrée
   const code = nouveauCode();
@@ -184,4 +191,159 @@ export async function ajouterEleve(_etat: EtatAjoutEleve, formData: FormData): P
   revalidatePath(`/equipe/concours/${concoursId}`);
   const quoi = !existant ? "ajouté(e) et inscrit(e)" : dejaInscrit ? "déjà inscrit(e) : nouveau code créé" : "déjà connu(e), inscrit(e) avec un nouveau code";
   return { ok: true, message: `${eleve.prenom} ${eleve.nom} ${quoi}.`, code };
+}
+
+type Participant = { prenom: string; nom: string; email: string };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Modifie le prénom, le nom ou l'email d'un élève (son compte, donc dans tous ses concours)
+export async function modifierEleve(_etat: EtatFormulaire, formData: FormData): Promise<EtatFormulaire> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { ok: false, message: "Accès réservé à l'équipe." };
+
+  const concoursId = Number(formData.get("concoursId"));
+  const eleveId = Number(formData.get("eleveId"));
+  const apres: Participant = {
+    prenom: String(formData.get("prenom") ?? "").trim(),
+    nom: String(formData.get("nom") ?? "").trim(),
+    email: String(formData.get("email") ?? "").trim().toLowerCase(),
+  };
+  if (!apres.prenom || !apres.nom || !EMAIL.test(apres.email)) return { ok: false, message: "Prénom, nom et email valide obligatoires." };
+
+  const avant = (await pool.query("SELECT prenom, nom, email FROM users WHERE id = $1 AND role = 'eleve'", [eleveId])).rows[0];
+  if (!avant) return { ok: false, message: "Élève introuvable." };
+  if (avant.prenom === apres.prenom && avant.nom === apres.nom && avant.email === apres.email) return { ok: true, message: "Aucune modification." };
+
+  const doublon = await pool.query("SELECT 1 FROM users WHERE email = $1 AND id <> $2", [apres.email, eleveId]);
+  if (doublon.rowCount) return { ok: false, message: "Cet email est déjà utilisé par un autre compte." };
+
+  await pool.query("UPDATE users SET prenom = $2, nom = $3, email = $4 WHERE id = $1", [eleveId, apres.prenom, apres.nom, apres.email]);
+  await pool.query(
+    "INSERT INTO journal (user_id, concours_id, action, cible, valeur_avant, valeur_apres) VALUES ($1, $2, 'modification_eleve', $3, $4, $5)",
+    [session.userId, concoursId, `${apres.prenom} ${apres.nom}`,
+      `${avant.prenom} ${avant.nom}, ${avant.email}`, `${apres.prenom} ${apres.nom}, ${apres.email}`]
+  );
+  revalidatePath(`/equipe/concours/${concoursId}`);
+  return { ok: true, message: "Modification enregistrée." };
+}
+
+// Retire un élève de ce concours seulement ; refusé s'il y a déjà composé, pour ne pas effacer ses notes
+export async function retirerEleve(formData: FormData): Promise<{ erreur?: string }> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { erreur: "Accès réservé à l'équipe." };
+  const concoursId = Number(formData.get("concoursId"));
+  const eleveId = Number(formData.get("eleveId"));
+  if (await concoursClos(concoursId)) return { erreur: "Concours clos : plus aucune modification possible." };
+
+  const copies = await pool.query(
+    "SELECT 1 FROM copies cp JOIN epreuves e ON e.id = cp.epreuve_id WHERE e.concours_id = $1 AND cp.eleve_id = $2",
+    [concoursId, eleveId]
+  );
+  if (copies.rowCount) return { erreur: "Cet élève a déjà composé dans ce concours : il ne peut plus en être retiré." };
+
+  const res = await pool.query(
+    `DELETE FROM inscriptions i USING users u WHERE u.id = i.eleve_id AND i.concours_id = $1 AND i.eleve_id = $2
+     RETURNING u.prenom, u.nom, i.session`,
+    [concoursId, eleveId]
+  );
+  if (res.rows[0]) {
+    const r = res.rows[0];
+    await pool.query(
+      "INSERT INTO journal (user_id, concours_id, action, cible, valeur_avant) VALUES ($1, $2, 'retrait_eleve', $3, $4)",
+      [session.userId, concoursId, `${r.prenom} ${r.nom}`, `inscrit (session ${r.session})`]
+    );
+  }
+  revalidatePath(`/equipe/concours/${concoursId}`);
+  return {};
+}
+
+export type LigneListe = Participant & { erreur?: string };
+
+// Lit une liste d'élèves dans un PDF, sans IA : une ligne par élève, avec son email en fin de ligne
+export async function lireListeEleves(formData: FormData): Promise<{ lignes?: LigneListe[]; erreur?: string }> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { erreur: "Accès réservé à l'équipe." };
+  const fichier = formData.get("fichier");
+  if (!(fichier instanceof File) || fichier.type !== "application/pdf") return { erreur: "Choisissez un fichier PDF." };
+
+  const texte = await extraireTextePdf(fichier);
+  const lignes: LigneListe[] = [];
+  for (const brute of texte.split("\n")) {
+    const mots = brute.trim().split(/\s+/);
+    const iEmail = mots.findIndex((m) => m.includes("@"));
+    if (iEmail === -1) continue; // titre, en-tête du tableau ou ligne vide
+    const avant = mots.slice(0, iEmail);
+    const email = mots[iEmail].toLowerCase();
+    // Premier mot = prénom, la suite = nom ; l'équipe corrige à l'écran les prénoms composés
+    lignes.push({ prenom: avant[0] ?? "", nom: avant.slice(1).join(" "), email });
+  }
+  if (lignes.length === 0) return { erreur: "Aucun élève trouvé : le PDF doit contenir une ligne par élève, avec son email." };
+  return { lignes: verifierLignes(lignes) };
+}
+
+// Contrôles du code sur chaque ligne : champs remplis, email valide, pas de doublon dans la liste
+function verifierLignes(lignes: LigneListe[]): LigneListe[] {
+  return lignes.map((l, i) => {
+    let erreur: string | undefined;
+    if (!l.prenom || !l.nom) erreur = "Prénom ou nom manquant.";
+    else if (!EMAIL.test(l.email)) erreur = "Email invalide.";
+    else if (lignes.findIndex((x) => x.email === l.email) !== i) erreur = "Email en double dans la liste.";
+    return { ...l, erreur };
+  });
+}
+
+export type ResultatInscription = { prenom: string; nom: string; email: string; statut: string; code?: string };
+
+// Inscrit au concours la liste relue par l'équipe ; seuls les nouveaux élèves reçoivent un code
+export async function inscrireEleves(concoursId: number, liste: Participant[]): Promise<{ resultats?: ResultatInscription[]; erreur?: string }> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { erreur: "Accès réservé à l'équipe." };
+  if (await inscriptionsFermees(concoursId)) return { erreur: "Inscriptions closes : la session principale a déjà commencé." };
+
+  const lignes = verifierLignes(liste.map((l) => ({
+    prenom: l.prenom.trim(), nom: l.nom.trim(), email: l.email.trim().toLowerCase(),
+  })));
+  const fausse = lignes.find((l) => l.erreur);
+  if (fausse) return { erreur: `${fausse.email || "Une ligne"} : ${fausse.erreur} Rien n'a été inscrit.` };
+
+  const resultats: ResultatInscription[] = [];
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    for (const l of lignes) {
+      const existant = (await client.query("SELECT id, role, prenom, nom FROM users WHERE email = $1", [l.email])).rows[0];
+      if (existant?.role === "admin") throw new Error(`${l.email} appartient à un compte de l'équipe.`);
+
+      let eleveId = existant?.id as number | undefined;
+      let code: string | undefined;
+      if (!eleveId) {
+        code = nouveauCode();
+        eleveId = (await client.query(
+          "INSERT INTO users (email, nom, prenom, role, code_acces_hash) VALUES ($1, $2, $3, 'eleve', $4) RETURNING id",
+          [l.email, l.nom, l.prenom, await bcrypt.hash(code, 10)]
+        )).rows[0].id;
+      }
+      const ins = await client.query(
+        "INSERT INTO inscriptions (concours_id, eleve_id, session) VALUES ($1, $2, 'principale') ON CONFLICT DO NOTHING",
+        [concoursId, eleveId]
+      );
+      const statut = code ? "Nouvel élève, inscrit" : ins.rowCount ? "Déjà connu, inscrit (code inchangé)" : "Déjà inscrit";
+      resultats.push({ prenom: existant?.prenom ?? l.prenom, nom: existant?.nom ?? l.nom, email: l.email, statut, code });
+    }
+    const nbNouveaux = resultats.filter((r) => r.code).length;
+    const nbInscrits = resultats.filter((r) => r.statut !== "Déjà inscrit").length;
+    await client.query(
+      "INSERT INTO journal (user_id, concours_id, action, cible, valeur_apres) VALUES ($1, $2, 'import_eleves', 'Liste d''élèves (PDF)', $3)",
+      [session.userId, concoursId, `${nbInscrits} inscrits, dont ${nbNouveaux} nouveaux comptes`]
+    );
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    return { erreur: err instanceof Error && err.message.includes("@") ? `${err.message} Rien n'a été inscrit.` : "Erreur pendant l'enregistrement : rien n'a été inscrit." };
+  } finally {
+    client.release();
+  }
+  revalidatePath(`/equipe/concours/${concoursId}`);
+  return { resultats };
 }

@@ -33,3 +33,17 @@ export async function epreuveVerrouillee(epreuveId: number) {
   );
   return res.rows[0]?.statut === "clos";
 }
+
+// Inscriptions closes dès que la session principale a commencé (ou si le corrigé a déjà été publié) ; un brouillon reste ouvert
+export async function inscriptionsFermees(concoursId: number) {
+  const res = await pool.query(
+    `SELECT c.statut, c.clos_le,
+            (SELECT MIN(cr.debut) FROM creneaux cr JOIN epreuves e ON e.id = cr.epreuve_id
+             WHERE e.concours_id = c.id AND cr.session = 'principale') <= now() AS commence
+     FROM concours c WHERE c.id = $1`,
+    [concoursId]
+  );
+  const c = res.rows[0];
+  if (!c) return true;
+  return c.statut !== "brouillon" && (c.clos_le != null || c.statut === "clos" || c.commence === true);
+}

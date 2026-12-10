@@ -4,7 +4,7 @@ import pool from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { classementDuConcours } from "@/lib/resultats";
 import { formatHeure, formatJour, heureServeur } from "@/lib/epreuves";
-import { finDesSessions } from "@/lib/verrou";
+import { finDesSessions, inscriptionsFermees } from "@/lib/verrou";
 import FilAriane from "../../FilAriane";
 import FormHoraire from "./FormHoraire";
 import ImportPdf from "./ImportPdf";
@@ -58,6 +58,8 @@ const ACTIONS: Record<string, string> = {
 function lisible(valeur: string | null) {
   if (!valeur) return "";
   if (/^\d{4}-\d{2}-\d{2}T/.test(valeur)) return `${formatJour(new Date(valeur))}, ${formatHeure(new Date(valeur))}`;
+  // Seuls les champs modifiés d'une question sont enregistrés en objet ; un nombre ou un texte s'affiche tel quel
+  if (!valeur.startsWith("{")) return valeur;
   try {
     return Object.values(JSON.parse(valeur) as Record<string, string>).join(" | ");
   } catch {
@@ -132,6 +134,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
   const ecoles = [...parEcole.values()];
   const clos = concours.statut === "clos";
   const brouillon = concours.statut === "brouillon";
+  const inscriptionsCloses = await inscriptionsFermees(concoursId);
 
   // Ce que la suppression d'un brouillon effacerait, avec les chiffres réels
   const aSupprimer: string[] = [];
@@ -355,7 +358,11 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
         {/* Participants : import d'une liste PDF, ajout unitaire, correction et retrait, sans développeur */}
         <section className="overflow-x-auto rounded-xl bg-white shadow">
           <h2 className="p-4 text-lg font-semibold">Participants ({eleves.length})</h2>
-          {!clos && (
+          {inscriptionsCloses ? (
+            <p className="border-b border-slate-100 px-4 pb-3 text-sm text-slate-500">
+              🔒 Inscriptions closes : la session principale a commencé. Les absents passent par le rattrapage.
+            </p>
+          ) : (
             <div className="grid gap-6 border-b border-slate-100 p-4 md:grid-cols-2">
               <div className="space-y-2">
                 <h3 className="font-medium">Importer une liste</h3>

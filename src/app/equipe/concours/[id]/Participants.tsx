@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState, useTransition } from "react";
-import { modifierEleve, retirerEleve } from "@/app/actions/equipe";
+import { ajouterEleve, modifierEleve, retirerEleve } from "@/app/actions/equipe";
 
 type Eleve = { id: number; prenom: string; nom: string; email: string; session: string; aCompose: boolean };
 
@@ -31,6 +31,7 @@ function Ligne({ concoursId, eleve, verrouille }: { concoursId: number; eleve: E
   const [etat, enregistrer, enregistrement] = useActionState(modifierEleve, undefined);
   const [retrait, demarrerRetrait] = useTransition();
   const [erreurRetrait, setErreurRetrait] = useState<string | null>(null);
+  const [nouveauCode, setNouveauCode] = useState<string | null>(null);
   const champ = "w-full rounded border border-slate-300 px-2 py-1";
   const formulaire = `modif-${eleve.id}`;
 
@@ -41,6 +42,20 @@ function Ligne({ concoursId, eleve, verrouille }: { concoursId: number; eleve: E
     demarrerRetrait(async () => {
       setErreurRetrait((await retirerEleve(donnees)).erreur ?? null);
       setMode("lecture");
+    });
+  }
+
+  // Code perdu : un nouveau code remplace l'ancien, affiché ici une seule fois
+  function redonnerCode() {
+    const donnees = new FormData();
+    donnees.set("concoursId", String(concoursId));
+    donnees.set("prenom", eleve.prenom);
+    donnees.set("nom", eleve.nom);
+    donnees.set("email", eleve.email);
+    demarrerRetrait(async () => {
+      const res = await ajouterEleve(undefined, donnees);
+      setNouveauCode(res?.code ?? null);
+      setErreurRetrait(res?.ok ? null : res?.message ?? null);
     });
   }
 
@@ -80,7 +95,7 @@ function Ligne({ concoursId, eleve, verrouille }: { concoursId: number; eleve: E
         {verrouille ? (
           <span className="text-slate-400">Verrouillé</span>
         ) : retrait ? (
-          <span>Retrait…</span>
+          <span>Un instant…</span>
         ) : mode === "retirer" ? (
           <span className="inline-flex flex-wrap items-center gap-2 rounded bg-amber-50 px-2 py-1">
             Retirer {eleve.prenom} {eleve.nom} de ce concours ?
@@ -90,6 +105,7 @@ function Ligne({ concoursId, eleve, verrouille }: { concoursId: number; eleve: E
         ) : (
           <span className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setMode("modifier")} className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50">Modifier</button>
+            <button type="button" onClick={redonnerCode} className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50">Nouveau code</button>
             {eleve.aCompose ? (
               <span className="px-1 py-1 text-xs text-slate-500">A composé : ne peut plus être retiré</span>
             ) : (
@@ -98,6 +114,12 @@ function Ligne({ concoursId, eleve, verrouille }: { concoursId: number; eleve: E
           </span>
         )}
         {erreurRetrait && <p role="alert" className="text-red-600">{erreurRetrait}</p>}
+        {nouveauCode && (
+          <p className="text-xs">
+            Nouveau code : <span className="font-mono font-semibold">{nouveauCode}</span>
+            <button type="button" onClick={() => navigator.clipboard.writeText(nouveauCode)} className="ml-2 rounded border bg-white px-2 py-0.5">Copier</button>
+          </p>
+        )}
       </td>
     </tr>
   );
