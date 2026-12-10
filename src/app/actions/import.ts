@@ -18,6 +18,12 @@ import {
   type Lettre,
   type VerificationIA,
 } from "@/lib/import-corrige";
+import {
+  controlerExplications,
+  INSTRUCTIONS_EXPLICATIONS,
+  SCHEMA_EXPLICATIONS,
+  type ExplicationsRedigees,
+} from "@/lib/import-explications";
 
 export type EtatImport = { erreur?: string } | undefined;
 
@@ -361,6 +367,125 @@ export async function validerCorrige(_etat: EtatImport, formData: FormData): Pro
         [session.userId, imp.concours_id, `${imp.matiere}, question ${t.numero}`, t.corrige, t.retenue]
       );
     }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    return { erreur: "Erreur pendant l'enregistrement : rien n'a été modifié." };
+  } finally {
+    client.release();
+  }
+  redirect(`/equipe/concours/${imp.concours_id}`);
+}
+
+// Fait rédiger par l'IA les explications manquantes d'un corrigé déjà validé, puis les met en attente de relecture
+export async function redigerExplications(_etat: EtatImport, formData: FormData): Promise<EtatImport> {
+  await sessionEquipe();
+  const epreuveId = Number(formData.get("epreuveId"));
+
+  const epreuve = (await pool.query("SELECT concours_id FROM epreuves WHERE id = $1", [epreuveId])).rows[0];
+  if (!epreuve) return { erreur: "Épreuve introuvable." };
+  if (await epreuveVerrouillee(epreuveId)) return { erreur: "Concours clos : plus aucune modification possible." };
+
+  // Un import déjà en attente pour cette épreuve : on l'ouvre au lieu d'en relancer un
+  const attente = (await pool.query(
+    "SELECT id FROM imports_ia WHERE epreuve_id = $1 AND statut = 'a_valider' ORDER BY id DESC LIMIT 1",
+    [epreuveId]
+  )).rows[0];
+  if (attente) redirect(`/equipe/concours/${epreuve.concours_id}/import/${attente.id}`);
+
+  const questions = (await pool.query(
+    `SELECT q.numero, q.enonce, q.choix_a, q.choix_b, q.choix_c, q.choix_d, q.bonne_reponse, c.contenu AS contexte
+     FROM questions q LEFT JOIN contextes c ON c.id = q.contexte_id
+     WHERE q.epreuve_id = $1 AND q.bonne_reponse IS NOT NULL AND (q.explication IS NULL OR q.explication = '')
+     ORDER BY q.numero`,
+    [epreuveId]
+  )).rows;
+  if (questions.length === 0) return { erreur: "Toutes les questions ont déjà une explication." };
+
+  // Texte envoyé à l'IA : chaque question avec sa bonne réponse validée
+  const contextesVus = new Set<string>();
+  const texte = questions.map((q) => {
+    let bloc = "";
+    if (q.contexte && !contextesVus.has(q.contexte)) {
+      contextesVus.add(q.contexte);
+      bloc += `Texte ou documents :\n${q.contexte}\n\n`;
+    }
+    return `${bloc}Question ${q.numero}. ${q.enonce}\nA) ${q.choix_a}\nB) ${q.choix_b}\nC) ${q.choix_c}\nD) ${q.choix_d}\nBonne réponse : ${q.bonne_reponse}`;
+  }).join("\n\n");
+
+  let importId: number;
+  try {
+    const redigees = await demanderJson<ExplicationsRedigees>({
+      nom: "explications_qcm", instructions: INSTRUCTIONS_EXPLICATIONS, texte, schema: SCHEMA_EXPLICATIONS,
+    });
+    redigees.explications.sort((a, b) => a.numero - b.numero);
+    const anomalies = controlerExplications(redigees, questions);
+
+    const res = await pool.query(
+      `INSERT INTO imports_ia (epreuve_id, type, fichier_nom, json_extrait, anomalies)
+       VALUES ($1, 'explications', NULL, $2, $3) RETURNING id`,
+      [epreuveId, JSON.stringify(redigees), JSON.stringify(anomalies)]
+    );
+    importId = res.rows[0].id;
+  } catch (err) {
+    console.error(err);
+    return { erreur: "La rédaction par l'IA a échoué. Réessayez dans un instant." };
+  }
+  redirect(`/equipe/concours/${epreuve.concours_id}/import/${importId}`);
+}
+
+// Valide les explications relues : un texte effacé laisse la question sans explication
+export async function validerExplications(_etat: EtatImport, formData: FormData): Promise<EtatImport> {
+  const session = await sessionEquipe();
+  const importId = Number(formData.get("importId"));
+
+  const imp = (await pool.query(
+    `SELECT i.id, i.epreuve_id, i.json_extrait, i.statut, e.concours_id, m.nom AS matiere
+     FROM imports_ia i JOIN epreuves e ON e.id = i.epreuve_id JOIN matieres m ON m.id = e.matiere_id
+     WHERE i.id = $1 AND i.type = 'explications'`,
+    [importId]
+  )).rows[0];
+  if (!imp || imp.statut !== "a_valider") return { erreur: "Cet import n'est plus en attente de validation." };
+  if (await epreuveVerrouillee(imp.epreuve_id)) return { erreur: "Concours clos : plus aucune modification possible." };
+
+  const bonnes = new Map((await pool.query(
+    "SELECT numero, bonne_reponse FROM questions WHERE epreuve_id = $1", [imp.epreuve_id]
+  )).rows.map((q) => [q.numero as number, q.bonne_reponse as string]));
+
+  // Texte retenu pour chaque question, tel que relu par l'équipe
+  const retenues: { numero: number; texte: string }[] = [];
+  for (const e of (imp.json_extrait as ExplicationsRedigees).explications) {
+    const texte = String(formData.get(`q${e.numero}_explication`) ?? "").trim();
+    if (!texte) continue;
+    // Une explication de la mauvaise lettre ne passe que si l'équipe l'a réécrite
+    if (e.reponse !== bonnes.get(e.numero) && texte === e.explication.trim()) {
+      return { erreur: `Question ${e.numero} : l'IA explique une autre réponse que la bonne. Réécrivez ou effacez ce texte.` };
+    }
+    retenues.push({ numero: e.numero, texte });
+  }
+  if (retenues.length === 0) return { erreur: "Aucune explication à enregistrer." };
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    let n = 0;
+    for (const r of retenues) {
+      // Seules les questions encore sans explication sont remplies
+      const res = await client.query(
+        "UPDATE questions SET explication = $3 WHERE epreuve_id = $1 AND numero = $2 AND (explication IS NULL OR explication = '')",
+        [imp.epreuve_id, r.numero, r.texte]
+      );
+      n += res.rowCount ?? 0;
+    }
+    await client.query(
+      "UPDATE imports_ia SET statut = 'valide', valide_par = $2, valide_le = now() WHERE id = $1",
+      [importId, session.userId]
+    );
+    await client.query(
+      "INSERT INTO journal (user_id, concours_id, action, cible, valeur_apres) VALUES ($1, $2, 'validation_explications', $3, $4)",
+      [session.userId, imp.concours_id, imp.matiere, `${n} explication${n > 1 ? "s" : ""} ajoutée${n > 1 ? "s" : ""}`]
+    );
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK");

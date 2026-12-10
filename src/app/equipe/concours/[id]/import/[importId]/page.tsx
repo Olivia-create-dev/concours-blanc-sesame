@@ -6,9 +6,11 @@ import type { Anomalies, SujetExtrait } from "@/lib/import-sujet";
 import type { AnomaliesCorrige, CorrigeExtrait } from "@/lib/import-corrige";
 import ValidationSujet from "./ValidationSujet";
 import ValidationCorrige from "./ValidationCorrige";
+import ValidationExplications from "./ValidationExplications";
+import type { ExplicationsRedigees } from "@/lib/import-explications";
 import FilAriane from "../../../../FilAriane";
 
-// Écran de validation d'un sujet ou d'un corrigé lu par l'IA
+// Écran de validation d'un sujet ou d'un corrigé lu par l'IA, ou des explications rédigées par l'IA
 export default async function PageImport({ params }: { params: Promise<{ id: string; importId: string }> }) {
   const session = await getSession();
   if (!session) redirect("/connexion");
@@ -23,15 +25,18 @@ export default async function PageImport({ params }: { params: Promise<{ id: str
   if (!imp) redirect(`/equipe/concours/${id}`);
 
   const estCorrige = imp.type === "corrige";
+  const estExplications = imp.type === "explications";
   const anomalies = imp.anomalies as Anomalies | AnomaliesCorrige;
   const ecarts = estCorrige ? (anomalies as AnomaliesCorrige).ecarts : [];
-  const sujet = estCorrige ? null : (imp.json_extrait as SujetExtrait);
+  const sujet = estCorrige || estExplications ? null : (imp.json_extrait as SujetExtrait);
+  const redigees = estExplications ? (imp.json_extrait as ExplicationsRedigees) : null;
+  const titre = estExplications ? "Explications" : estCorrige ? "Corrigé" : "Sujet";
   const corrige = estCorrige ? (imp.json_extrait as CorrigeExtrait) : null;
 
-  // Pour un corrigé : énoncés et choix des questions validées, en face des réponses lues
-  const questionsValidees = estCorrige
+  // Pour un corrigé ou des explications : énoncés et choix des questions validées
+  const questionsValidees = estCorrige || estExplications
     ? new Map((await pool.query(
-      "SELECT numero, enonce, choix_a, choix_b, choix_c, choix_d FROM questions WHERE epreuve_id = $1",
+      "SELECT numero, enonce, choix_a, choix_b, choix_c, choix_d, bonne_reponse FROM questions WHERE epreuve_id = $1",
       [imp.epreuve_id]
     )).rows.map((q) => [q.numero as number, q]))
     : new Map();
@@ -42,12 +47,14 @@ export default async function PageImport({ params }: { params: Promise<{ id: str
         <FilAriane etapes={[
           { libelle: "Concours", href: "/equipe" },
           { libelle: imp.concours, href: `/equipe/concours/${id}` },
-          { libelle: `Import du ${estCorrige ? "corrigé" : "sujet"} de ${imp.matiere}` },
+          { libelle: estExplications ? `Explications de ${imp.matiere}` : `Import du ${estCorrige ? "corrigé" : "sujet"} de ${imp.matiere}` },
         ]} />
-        <h1 className="text-2xl font-bold">{estCorrige ? "Corrigé" : "Sujet"} de {imp.matiere} lu par l&apos;IA</h1>
+        <h1 className="text-2xl font-bold">{titre} de {imp.matiere} {estExplications ? "rédigées" : "lu"} par l&apos;IA</h1>
         <p className="text-sm text-slate-500">
-          Fichier : {imp.fichier_nom}.{" "}
-          {estCorrige
+          {estExplications ? "" : `Fichier : ${imp.fichier_nom}. `}
+          {estExplications
+            ? `${redigees!.explications.length} explications rédigées pour les questions qui n'en avaient pas. Relisez-les : vous pouvez modifier ou effacer chaque texte.`
+            : estCorrige
             ? `${corrige!.reponses.length} réponses trouvées pour ${imp.nb_questions} questions.`
             : `${sujet!.questions.length} questions trouvées sur ${imp.nb_questions} attendues.`}
           {" "}Rien n&apos;entre dans le concours avant votre validation.
@@ -77,7 +84,7 @@ export default async function PageImport({ params }: { params: Promise<{ id: str
             </p>
           </section>
         )}
-        {!estCorrige && anomalies.bloquantes.length === 0 && anomalies.avertissements.length === 0 && (
+        {sujet && anomalies.bloquantes.length === 0 && anomalies.avertissements.length === 0 && (
           <p className="rounded-xl border border-green-300 bg-green-50 p-3 text-sm">✅ Contrôles automatiques réussis.</p>
         )}
 
@@ -97,7 +104,23 @@ export default async function PageImport({ params }: { params: Promise<{ id: str
                 Rejeter cet import
               </button>
             </form>
-            {estCorrige ? (
+            {estExplications ? (
+              <ValidationExplications
+                importId={imp.id}
+                lignes={redigees!.explications.map((e) => {
+                  const q = questionsValidees.get(e.numero);
+                  const bonne = q?.bonne_reponse ?? "";
+                  return {
+                    numero: e.numero,
+                    enonce: q?.enonce ?? "",
+                    bonneReponse: bonne,
+                    texteBonneReponse: q?.[`choix_${bonne.toLowerCase()}`] ?? "",
+                    explication: e.explication,
+                    autreLettre: e.reponse !== bonne ? e.reponse : null,
+                  };
+                })}
+              />
+            ) : estCorrige ? (
               <ValidationCorrige
                 importId={imp.id}
                 ecarts={ecarts}

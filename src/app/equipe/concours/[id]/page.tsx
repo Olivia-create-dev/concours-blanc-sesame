@@ -12,6 +12,7 @@ import BoutonRattrapage from "./BoutonRattrapage";
 import RattrapageGroupe from "./RattrapageGroupe";
 import ClotureConcours from "./ClotureConcours";
 import FormCoefficients from "./FormCoefficients";
+import { BoutonExplications } from "./import/[importId]/ValidationExplications";
 
 // Laisse le temps à l'IA de lire un PDF (en secondes)
 export const maxDuration = 120;
@@ -39,6 +40,7 @@ const ACTIONS: Record<string, string> = {
   reouverture_concours: "Réouverture du concours",
   modification_coefficient: "Coefficient modifié",
   modification_reponse: "Bonne réponse modifiée",
+  validation_explications: "Explications validées",
 };
 
 // Valeur du journal affichée simplement : date à l'heure de Paris, ou texte des champs modifiés
@@ -66,7 +68,11 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
     `SELECT e.id AS epreuve_id, m.nom AS matiere, e.duree_min, cr.id AS creneau_id, cr.session, cr.debut,
             (SELECT COUNT(*) FROM copies cp WHERE cp.creneau_id = cr.id) AS nb_copies,
             (SELECT COUNT(*) FROM copies cp WHERE cp.creneau_id = cr.id AND cp.rendue_le IS NOT NULL) AS nb_rendues,
-            (SELECT COUNT(*) FROM inscriptions i WHERE i.concours_id = e.concours_id AND i.session = cr.session) AS nb_inscrits
+            -- Élèves attendus : copie commencée sur ce créneau, ou inscrits dans cette session sans avoir passé l'épreuve ailleurs
+            (SELECT COUNT(*) FROM inscriptions i WHERE i.concours_id = e.concours_id
+               AND (EXISTS (SELECT 1 FROM copies cp WHERE cp.creneau_id = cr.id AND cp.eleve_id = i.eleve_id)
+                    OR (i.session = cr.session AND NOT EXISTS (SELECT 1 FROM copies cp
+                          WHERE cp.epreuve_id = e.id AND cp.eleve_id = i.eleve_id AND cp.creneau_id <> cr.id)))) AS nb_inscrits
      FROM epreuves e
      JOIN matieres m ON m.id = e.matiere_id
      JOIN creneaux cr ON cr.epreuve_id = e.id
@@ -80,6 +86,8 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
     `SELECT e.id, m.nom AS matiere, e.nb_questions,
             (SELECT COUNT(*) FROM questions q WHERE q.epreuve_id = e.id) AS nb_validees,
             (SELECT COUNT(*) FROM questions q WHERE q.epreuve_id = e.id AND q.bonne_reponse IS NOT NULL) AS nb_corrigees,
+            (SELECT COUNT(*) FROM questions q WHERE q.epreuve_id = e.id AND q.bonne_reponse IS NOT NULL
+               AND (q.explication IS NULL OR q.explication = '')) AS nb_sans_explication,
             (SELECT COUNT(*) FROM copies cp WHERE cp.epreuve_id = e.id) AS nb_copies,
             (SELECT i.fichier_nom FROM imports_ia i WHERE i.epreuve_id = e.id AND i.type = 'sujet' AND i.statut = 'valide'
              ORDER BY i.id DESC LIMIT 1) AS fichier_sujet,
@@ -251,6 +259,10 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
                             </Link>
                           )}
                         </div>
+                      )}
+                      {/* Explications : possibles même après les copies, elles ne changent aucune note */}
+                      {!p.import_attente && !clos && aUnCorrige && Number(p.nb_sans_explication) > 0 && (
+                        <BoutonExplications epreuveId={p.id} nbManquantes={Number(p.nb_sans_explication)} />
                       )}
                     </td>
                   </tr>
