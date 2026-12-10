@@ -68,7 +68,7 @@ export default function Copie(props: {
   const contexteParId = new Map(contextes.map((c) => [c.id, c]));
 
   return (
-    <main className="min-h-screen bg-slate-100 text-slate-900">
+    <main className="flex-1 bg-slate-100 text-slate-900">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 p-4">
           <div>

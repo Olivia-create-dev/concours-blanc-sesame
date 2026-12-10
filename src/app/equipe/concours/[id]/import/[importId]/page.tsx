@@ -1,3 +1,4 @@
+import { CircleCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import pool from "@/lib/db";
 import { getSession } from "@/lib/session";
@@ -42,14 +43,14 @@ export default async function PageImport({ params }: { params: Promise<{ id: str
     : new Map();
 
   return (
-    <main className="min-h-screen bg-slate-100 p-6 text-slate-900">
+    <main className="flex-1 bg-slate-100 p-6 text-slate-900">
       <div className="mx-auto max-w-5xl space-y-4">
         <FilAriane etapes={[
           { libelle: "Concours", href: "/equipe" },
           { libelle: imp.concours, href: `/equipe/concours/${id}` },
           { libelle: estExplications ? `Explications de ${imp.matiere}` : `Import du ${estCorrige ? "corrigé" : "sujet"} de ${imp.matiere}` },
         ]} />
-        <h1 className="text-2xl font-bold">{titre} de {imp.matiere} {estExplications ? "rédigées" : "lu"} par l&apos;IA</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">{titre} de {imp.matiere} {estExplications ? "rédigées" : "lu"} par l&apos;IA</h1>
         <p className="text-sm text-slate-500">
           {estExplications ? "" : `Fichier : ${imp.fichier_nom}. `}
           {estExplications
@@ -80,12 +81,12 @@ export default async function PageImport({ params }: { params: Promise<{ id: str
               L&apos;IA a répondu seule aux questions, sans voir le corrigé.{" "}
               {ecarts.length
                 ? `${ecarts.length} désaccord${ecarts.length > 1 ? "s" : ""} avec le corrigé du professeur (en rouge) : choisissez la réponse retenue.`
-                : "✅ Elle est d'accord avec le corrigé du professeur sur toutes les questions."}
+                : <><CircleCheck className="mr-1 inline size-4 align-[-3px] text-green-700" />Elle est d&apos;accord avec le corrigé du professeur sur toutes les questions.</>}
             </p>
           </section>
         )}
         {sujet && anomalies.bloquantes.length === 0 && anomalies.avertissements.length === 0 && (
-          <p className="rounded-xl border border-green-300 bg-green-50 p-3 text-sm">✅ Contrôles automatiques réussis.</p>
+          <p className="rounded-xl border border-green-300 bg-green-50 p-3 text-sm"><CircleCheck className="mr-1 inline size-4 align-[-3px] text-green-700" />Contrôles automatiques réussis.</p>
         )}
 
         {/* Textes partagés repérés par l'IA (sujet) */}

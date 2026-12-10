@@ -1,26 +1,56 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Direction artistique Hello Prépa : anthracite, bleu ciel, jaune surligneur */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-sans: var(--font-jakarta), Arial, sans-serif;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* La palette « slate » utilisée partout devient celle de Hello Prépa */
+  --color-slate-50: #F5F9FF;
+  --color-slate-100: #E9F2FE;
+  --color-slate-200: #D3DBE6;
+  --color-slate-300: #C4CEDC;
+  --color-slate-400: #8C919B;
+  --color-slate-500: #5B5E66;
+  --color-slate-600: #4A4D55;
+  --color-slate-700: #3A3D44;
+  --color-slate-800: #2E3036;
+  --color-slate-900: #25272C;
+
+  --color-jaune: #FFE145;
+  --color-jaune-fonce: #F2D22A;
+
+  --radius-lg: 0.75rem;
+  --radius-xl: 1.25rem;
+  --shadow-sm: 0 10px 30px rgba(37, 39, 44, 0.06), 0 1px 2px rgba(37, 39, 44, 0.04);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-slate-100);
+  color: var(--color-slate-900);
+  font-family: var(--font-sans);
+}
+
+/* Effets communs : survol, clic et focus clavier */
+@layer base {
+  button, a, select, input, textarea {
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  button:not(:disabled) { cursor: pointer; }
+  button:not(:disabled):hover { transform: translateY(-1px); }
+  button:not(:disabled):active { transform: translateY(0) scale(0.97); }
+  :focus-visible {
+    outline: 3px solid var(--color-jaune);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+  ::selection { background: var(--color-jaune); color: var(--color-slate-900); }
+}
+
+/* Mot clé surligné en jaune, comme sur le site de Hello Prépa */
+.surligne {
+  background: var(--color-jaune);
+  border-radius: 0.4rem;
+  padding: 0 0.3rem;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }

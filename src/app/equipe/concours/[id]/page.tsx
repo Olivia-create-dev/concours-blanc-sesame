@@ -1,3 +1,4 @@
+import { Circle, CircleCheck, ClipboardList, Lock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,7 +19,6 @@ import AjoutEleve from "./AjoutEleve";
 import SupprimerConcours from "./SupprimerConcours";
 import Participants from "./Participants";
 import ImportEleves from "./ImportEleves";
-import NomConcours from "./NomConcours";
 import { BoutonExplications } from "./import/[importId]/ValidationExplications";
 
 // Laisse le temps à l'IA de lire un PDF (en secondes)
@@ -221,23 +221,25 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
     { titre: "Participants", ok: eleves.length > 0, detail: eleves.length ? `${eleves.length} élèves inscrits` : "importez une liste ou ajoutez des élèves" },
   ];
 
-  // Les trois grandes étapes de la navigation, chacune avec sa couleur et ses sections
+  // Les trois grandes étapes de la navigation ; l'étape en cours en anthracite, les autres en blanc
+  const ACTIVE = "border-slate-900 bg-slate-900 text-white shadow-sm";
+  const INACTIVE = "border-slate-200 bg-white text-slate-700";
   const etapesNav = [
-    { nom: "Préparation", active: brouillon, plein: "border-blue-600 bg-blue-600 text-white", contour: "border-blue-300 bg-blue-50 text-blue-800",
+    { nom: "Préparation", active: brouillon, plein: ACTIVE, contour: INACTIVE,
       liens: [{ libelle: "Épreuves (PDF)", cible: "preparation" }, { libelle: "Horaires", cible: "horaires" },
         { libelle: "Participants", cible: "participants" }, { libelle: "Coefficients", cible: "coefficients" }] },
-    { nom: "Suivi", active: !brouillon && !clos, plein: "border-amber-600 bg-amber-600 text-white", contour: "border-amber-300 bg-amber-50 text-amber-900",
+    { nom: "Suivi", active: !brouillon && !clos, plein: ACTIVE, contour: INACTIVE,
       liens: [{ libelle: "Copies rendues", cible: "horaires" },
         ...(enAlerte.length > 0 ? [{ libelle: `Absences (${enAlerte.length})`, cible: "absences" }] : []),
         { libelle: "Journal", cible: "journal" }] },
-    { nom: "Résultats", active: clos, plein: "border-green-700 bg-green-700 text-white", contour: "border-green-300 bg-green-50 text-green-900",
+    { nom: "Résultats", active: clos, plein: ACTIVE, contour: INACTIVE,
       liens: [{ libelle: "Notes et classement", cible: "notes" }] },
   ];
 
   // Sections du tableau de bord, affichées dans l'ordre utile à chaque étape du concours
   const sections: Record<string, ReactNode> = {
     preparation: (
-            <section className="overflow-hidden rounded-xl bg-white shadow">
+            <section className="overflow-hidden rounded-xl bg-white shadow-sm">
               <h2 className="p-4 text-lg font-semibold">Préparation des épreuves (PDF lus par l&apos;IA)</h2>
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-left text-slate-500">
@@ -257,13 +259,13 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
                       <tr key={p.id} className="border-t border-slate-100 align-top">
                         <td className="p-3 font-medium">{p.matiere}</td>
                         <td className="p-3">
-                          {p.nb_validees} / {p.nb_questions} {Number(p.nb_validees) === Number(p.nb_questions) && "✅"}
+                          {p.nb_validees} / {p.nb_questions} {Number(p.nb_validees) === Number(p.nb_questions) && <CircleCheck className="ml-1 inline size-4 align-[-3px] text-green-700" />}
                         </td>
                         <td className="p-3">
-                          {aUnSujet ? `✅ ${p.fichier_sujet ?? "Données de démo"}` : <span className="text-slate-400">⬜ Aucun sujet</span>}
+                          {aUnSujet ? <><CircleCheck className="mr-1 inline size-4 align-[-3px] text-green-700" />{p.fichier_sujet ?? "Données de démo"}</> : <span className="text-slate-400"><Circle className="mr-1 inline size-4 align-[-3px]" />Aucun sujet</span>}
                         </td>
                         <td className="p-3">
-                          {aUnCorrige ? `✅ ${p.fichier_corrige ?? "Données de démo"}` : <span className="text-slate-400">⬜ Aucun corrigé</span>}
+                          {aUnCorrige ? <><CircleCheck className="mr-1 inline size-4 align-[-3px] text-green-700" />{p.fichier_corrige ?? "Données de démo"}</> : <span className="text-slate-400"><Circle className="mr-1 inline size-4 align-[-3px]" />Aucun corrigé</span>}
                         </td>
                         <td className="space-y-2 p-3">
                           {p.import_attente ? (
@@ -305,7 +307,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
             </section>
     ),
     horaires: (
-            <section className="overflow-hidden rounded-xl bg-white shadow">
+            <section className="overflow-hidden rounded-xl bg-white shadow-sm">
               <h2 className="p-4 text-lg font-semibold">Épreuves et horaires</h2>
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-left text-slate-500">
@@ -335,11 +337,11 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
     ),
     // Participants : import d'une liste PDF, ajout unitaire, correction et retrait, sans développeur
     participants: (
-            <section className="overflow-x-auto rounded-xl bg-white shadow">
+            <section className="overflow-x-auto rounded-xl bg-white shadow-sm">
               <h2 className="p-4 text-lg font-semibold">Participants ({eleves.length})</h2>
               {inscriptionsCloses ? (
                 <p className="border-b border-slate-100 px-4 pb-3 text-sm text-slate-500">
-                  🔒 Inscriptions closes : la session principale a commencé. Les absents passent par le rattrapage.
+                  <Lock className="mr-1 inline size-4 align-[-3px]" />Inscriptions closes : la session principale a commencé. Les absents passent par le rattrapage.
                 </p>
               ) : (
                 <div className="grid gap-6 border-b border-slate-100 p-4 md:grid-cols-2">
@@ -358,7 +360,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
             </section>
     ),
     coefficients: (
-            <section className="overflow-x-auto rounded-xl bg-white shadow">
+            <section className="overflow-x-auto rounded-xl bg-white shadow-sm">
               <h2 className="p-4 text-lg font-semibold">Coefficients par école</h2>
               <p className="px-4 pb-2 text-sm text-slate-500">
                 Propres à ce concours. Une modification recalcule aussitôt les moyennes et les rangs, et elle est inscrite au journal.
@@ -367,7 +369,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
             </section>
     ),
     notes: (
-            <section className="overflow-x-auto rounded-xl bg-white shadow">
+            <section className="overflow-x-auto rounded-xl bg-white shadow-sm">
               <h2 className="p-4 text-lg font-semibold">Notes sur 20 et classement {clos ? "définitif" : "provisoire"}</h2>
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-left text-slate-500">
@@ -415,7 +417,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
             </section>
     ),
     journal: (
-            <section className="overflow-x-auto rounded-xl bg-white shadow">
+            <section className="overflow-x-auto rounded-xl bg-white shadow-sm">
               <h2 className="p-4 text-lg font-semibold">Journal des modifications</h2>
               {journal.length === 0 ? (
                 <p className="px-4 pb-4 text-sm text-slate-500">Aucune action enregistrée pour ce concours.</p>
@@ -455,13 +457,13 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
       : ["horaires", "notes", "participants", "coefficients", "preparation", "journal"];
 
   return (
-    <main className="min-h-screen bg-slate-100 p-6 text-slate-900">
+    <main className="flex-1 bg-slate-100 p-6 text-slate-900">
       <div className="mx-auto max-w-6xl space-y-6">
         <header className="space-y-2">
           <FilAriane etapes={[{ libelle: "Concours", href: "/equipe" }, { libelle: concours.nom }]} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <NomConcours concoursId={concoursId} nom={concours.nom} modifiable={!clos} />
+              <h1 className="text-3xl font-extrabold tracking-tight">{concours.nom}</h1>
               <p className="text-sm text-slate-500">
                 {eleves.length} élèves inscrits, {nbClasses} classés {clos ? "(résultats définitifs)" : "à ce jour"}
               </p>
@@ -475,13 +477,13 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
         </header>
 
         {/* Navigation fixe : un clic mène à la section ; l'étape en cours du concours est mise en avant */}
-        <nav className="sticky top-0 z-10 -mx-2 flex flex-wrap gap-3 rounded-xl bg-slate-100/95 px-2 py-3 backdrop-blur">
+        <nav className="sticky top-0 z-10 -mx-2 flex flex-wrap justify-center gap-3 rounded-xl bg-slate-100/90 px-2 py-3 backdrop-blur">
           {etapesNav.map((etape) => (
             <div key={etape.nom} className={`flex flex-wrap items-center gap-1.5 rounded-xl border px-2 py-1.5 ${etape.active ? etape.plein : etape.contour}`}>
-              <span className="px-1 text-sm font-bold">{etape.nom}</span>
+              <span className={`rounded-lg px-2 py-0.5 text-sm font-bold ${etape.active ? "bg-jaune text-slate-900" : ""}`}>{etape.nom}</span>
               {etape.liens.map((l) => (
                 <a key={l.libelle} href={`#${l.cible}`}
-                  className={`rounded-lg px-2 py-0.5 text-sm transition ${etape.active ? "bg-white/20 hover:bg-white/35" : "hover:bg-white"}`}>
+                  className={`rounded-lg px-2 py-0.5 text-sm transition ${etape.active ? "hover:bg-white/15" : "hover:bg-slate-100"}`}>
                   {l.libelle}
                 </a>
               ))}
@@ -492,12 +494,14 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
         {/* Brouillon : les étapes à terminer avant la publication, rien n'est encore visible côté élèves */}
         {brouillon && (
           <section className="rounded-xl border border-slate-300 bg-white p-4">
-            <h2 className="text-lg font-semibold">📝 Étapes de préparation</h2>
+            <h2 className="flex items-center gap-2 text-lg font-semibold"><ClipboardList className="size-5" />Étapes de préparation</h2>
             <p className="mb-3 text-sm text-slate-500">Les élèves ne voient pas encore ce concours. Publiez-le quand tout est prêt.</p>
             <ol className="space-y-2 text-sm">
               {etapes.map((e, i) => (
                 <li key={e.titre} className="flex gap-2">
-                  <span>{e.ok ? "✅" : "⬜"}</span>
+                  {e.ok
+                    ? <CircleCheck className="size-5 flex-none text-green-700" aria-label="Fait" />
+                    : <Circle className="size-5 flex-none text-slate-400" aria-label="À faire" />}
                   <span>
                     <span className="font-medium">{i + 1}. {e.titre}</span>
                     <span className={e.ok ? "text-slate-500" : "text-amber-700"}> : {e.detail}</span>
@@ -512,7 +516,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
         {/* Concours clos : résultats figés et corrigé visible par les élèves */}
         {clos && (
           <p className="rounded-xl border border-green-300 bg-green-50 p-3 text-sm">
-            🔒 Concours clos le {formatJour(new Date(concours.clos_le))} à {formatHeure(new Date(concours.clos_le))} :
+            <Lock className="mr-1 inline size-4 align-[-3px]" />Concours clos le {formatJour(new Date(concours.clos_le))} à {formatHeure(new Date(concours.clos_le))} :
             notes et rangs définitifs, corrigé visible par les élèves. Plus aucune modification possible sans réouverture.
           </p>
         )}
@@ -521,7 +525,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
         {enAlerte.length > 0 && (
           <section id="absences" className="scroll-mt-24 rounded-xl border border-amber-300 bg-amber-50 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold">⚠️ {enAlerte.length} élève{enAlerte.length > 1 ? "s" : ""} non classé{enAlerte.length > 1 ? "s" : ""} pour absence</h2>
+              <h2 className="flex items-center gap-2 font-semibold"><TriangleAlert className="size-5 text-amber-600" />{enAlerte.length} élève{enAlerte.length > 1 ? "s" : ""} non classé{enAlerte.length > 1 ? "s" : ""} pour absence</h2>
               {!publie && enAlerte.some((s) => s.session === "principale") && (
                 <RattrapageGroupe concoursId={concoursId}
                   eleveIds={enAlerte.filter((s) => s.session === "principale").map((s) => s.id)} />

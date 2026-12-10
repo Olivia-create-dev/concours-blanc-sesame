@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { startTransition, useActionState } from "react";
 import { redigerExplications, validerExplications } from "@/app/actions/import";
 
@@ -21,12 +22,12 @@ export default function ValidationExplications({ importId, lignes }: { importId:
       <input type="hidden" name="importId" value={importId} />
       <div className="space-y-3">
         {lignes.map((l) => (
-          <div key={l.numero} className={`rounded-xl p-4 shadow ${l.autreLettre ? "border border-red-300 bg-red-50" : "bg-white"}`}>
+          <div key={l.numero} className={`rounded-xl p-4 shadow-sm ${l.autreLettre ? "border border-red-300 bg-red-50" : "bg-white"}`}>
             <p className="font-medium">{l.numero}. {l.enonce}</p>
             <p className="mt-1 text-sm text-green-700">Bonne réponse : {l.bonneReponse}) {l.texteBonneReponse}</p>
             {l.autreLettre && (
               <p className="mt-1 text-sm font-semibold text-red-700">
-                ⚠️ L&apos;IA explique la réponse {l.autreLettre} : réécrivez ou effacez ce texte.
+                <TriangleAlert className="mr-1 inline size-4 align-[-3px]" />L&apos;IA explique la réponse {l.autreLettre} : réécrivez ou effacez ce texte.
               </p>
             )}
             <textarea name={`q${l.numero}_explication`} defaultValue={l.explication} rows={2}

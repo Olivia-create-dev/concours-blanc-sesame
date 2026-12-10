@@ -1,9 +1,11 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useState } from "react";
+import Link from "next/link";
+import { Pencil } from "lucide-react";
 import { renommerConcours } from "@/app/actions/concours";
 
-// Titre du concours, avec un crayon pour le renommer sur place
+// Nom du concours dans la liste, avec un bouton « Renommer » bien visible qui ouvre un champ sur place
 export default function NomConcours({ concoursId, nom, modifiable }: { concoursId: number; nom: string; modifiable: boolean }) {
   const [edition, setEdition] = useState(false);
   const [etat, action, enCours] = useActionState(renommerConcours, undefined);
@@ -15,13 +17,15 @@ export default function NomConcours({ concoursId, nom, modifiable }: { concoursI
 
   if (!edition) {
     return (
-      <h1 className="flex items-center gap-2 text-2xl font-bold">
-        {nom}
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href={`/equipe/concours/${concoursId}`} className="font-semibold underline-offset-4 hover:underline">{nom}</Link>
         {modifiable && (
-          <button type="button" onClick={() => setEdition(true)} title="Renommer le concours"
-            className="rounded px-1 text-base text-slate-400 transition hover:bg-slate-200 hover:text-slate-700">✏️</button>
+          <button type="button" onClick={() => setEdition(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-sm font-medium text-slate-700 hover:border-slate-900 hover:bg-slate-50">
+            <Pencil className="size-3.5" />Renommer
+          </button>
         )}
-      </h1>
+      </div>
     );
   }
 
@@ -35,7 +39,7 @@ export default function NomConcours({ concoursId, nom, modifiable }: { concoursI
       className="flex flex-wrap items-center gap-2"
     >
       <input type="hidden" name="concoursId" value={concoursId} />
-      <input name="nom" defaultValue={nom} autoFocus className="w-96 rounded border border-slate-300 px-2 py-1 text-xl font-bold" />
+      <input name="nom" defaultValue={nom} autoFocus className="w-80 rounded-lg border border-slate-300 px-2 py-1 font-semibold" />
       <button type="submit" disabled={enCours} className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-60">
         {enCours ? "…" : "Enregistrer"}
       </button>

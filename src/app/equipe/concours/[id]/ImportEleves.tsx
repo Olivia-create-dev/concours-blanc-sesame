@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Copy } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { inscrireEleves, lireListeEleves, type LigneListe, type ResultatInscription } from "@/app/actions/equipe";
 
@@ -100,7 +101,7 @@ export default function ImportEleves({ concoursId }: { concoursId: number }) {
           {resultats.some((r) => r.code) && (
             <button type="button" onClick={copierCodes}
               className="rounded-lg bg-slate-900 px-4 py-1.5 font-medium text-white transition hover:bg-slate-700 active:scale-95">
-              {copie ? "✅ Copié" : "Copier les codes"}
+              {copie ? <><Check className="mr-1 inline size-4" />Copié</> : <><Copy className="mr-1 inline size-4" />Copier les codes</>}
             </button>
           )}
           <table className="w-full">

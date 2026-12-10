@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useActionState } from "react";
 import { enregistrerQuestions } from "@/app/actions/import";
@@ -63,7 +64,7 @@ export default function EditionQuestions({ concoursId, epreuveId, questions, ver
                   <select name={`q${q.numero}_bonne_reponse`} defaultValue={q.bonne_reponse} className="rounded border border-red-300 px-2 py-1">
                     {["A", "B", "C", "D"].map((x) => <option key={x} value={x}>{x}</option>)}
                   </select>
-                  <span className="ml-2 text-xs text-red-700">⚠️ écart signalé par la double vérification</span>
+                  <span className="ml-2 text-xs text-red-700"><TriangleAlert className="mr-1 inline size-3.5 align-[-2px]" />écart signalé par la double vérification</span>
                 </>
               ) : (
                 q.bonne_reponse ?? <span className="text-slate-400">pas encore de corrigé</span>

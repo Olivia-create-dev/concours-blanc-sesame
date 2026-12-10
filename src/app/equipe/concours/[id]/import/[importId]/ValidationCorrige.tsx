@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, TriangleAlert } from "lucide-react";
 import { startTransition, useActionState } from "react";
 import { validerCorrige } from "@/app/actions/import";
 import type { Ecart } from "@/lib/import-corrige";
@@ -21,7 +22,7 @@ export default function ValidationCorrige({ importId, lignes, ecarts }: { import
       className="space-y-3"
     >
       <input type="hidden" name="importId" value={importId} />
-      <div className="overflow-x-auto rounded-xl bg-white shadow">
+      <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-500">
             <tr>
@@ -58,11 +59,11 @@ export default function ValidationCorrige({ importId, lignes, ecarts }: { import
                   <td className="p-3">
                     {ecart ? (
                       <>
-                        <span className="font-mono font-semibold text-red-700">⚠️ {ecart.ia}</span>
+                        <span className="font-mono font-semibold text-red-700"><TriangleAlert className="mr-1 inline size-4 align-[-3px]" />{ecart.ia}</span>
                         <p className="mt-1 text-xs text-slate-600">{ecart.justification}</p>
                       </>
                     ) : (
-                      <span className="text-green-700">✅ d&apos;accord</span>
+                      <span className="text-green-700"><Check className="mr-1 inline size-4 align-[-3px]" />d&apos;accord</span>
                     )}
                   </td>
                   <td className="p-3">

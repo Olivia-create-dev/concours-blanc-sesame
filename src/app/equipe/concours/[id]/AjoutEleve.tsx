@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Copy } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
 import { ajouterEleve } from "@/app/actions/equipe";
 
@@ -42,7 +43,7 @@ export default function AjoutEleve({ concoursId }: { concoursId: number }) {
               Code d&apos;accès : <span className="font-mono font-semibold">{etat.code}</span>
               <button type="button" onClick={async () => { await navigator.clipboard.writeText(etat.code!); setCopie(etat.code!); }}
                 className="ml-2 rounded border border-slate-300 bg-white px-2 py-0.5 text-xs hover:bg-slate-50">
-                {copie === etat.code ? "✅ Copié" : "Copier"}
+                {copie === etat.code ? <><Check className="inline size-3.5" /> Copié</> : <><Copy className="inline size-3.5" /> Copier</>}
               </button>
               {" "}(à transmettre à l&apos;élève : il ne sera plus affiché après avoir quitté la page).
             </p>

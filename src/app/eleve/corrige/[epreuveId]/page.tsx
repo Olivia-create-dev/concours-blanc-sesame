@@ -1,3 +1,4 @@
+import { Circle, CircleCheck, CircleX } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import pool from "@/lib/db";
@@ -31,19 +32,23 @@ export default async function PageCorrige({ params }: { params: Promise<{ epreuv
   const vides = questions.length - bonnes - fausses;
 
   return (
-    <main className="min-h-screen bg-slate-100 p-6 text-slate-900">
+    <main className="flex-1 bg-slate-100 p-6 text-slate-900">
       <div className="mx-auto max-w-3xl space-y-4">
         <Link href="/eleve" className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm transition hover:bg-slate-50">
           Retour à mon espace
         </Link>
-        <h1 className="text-2xl font-bold">Corrigé : {copie.matiere}</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Corrigé : {copie.matiere}</h1>
         <p className="text-sm text-slate-600">
-          {copie.concours}. ✅ {bonnes} bonne{bonnes > 1 ? "s" : ""} réponse{bonnes > 1 ? "s" : ""},
-          ❌ {fausses} fausse{fausses > 1 ? "s" : ""}, ⬜ {vides} sans réponse.
+          {copie.concours}. <CircleCheck className="inline text-green-700 size-4 align-[-3px]" /> {bonnes} bonne{bonnes > 1 ? "s" : ""} réponse{bonnes > 1 ? "s" : ""},
+          {" "}<CircleX className="inline text-red-600 size-4 align-[-3px]" /> {fausses} fausse{fausses > 1 ? "s" : ""}, <Circle className="inline text-slate-400 size-4 align-[-3px]" /> {vides} sans réponse.
         </p>
 
         {questions.map((q) => {
-          const statut = !q.choix ? "⬜" : q.choix === q.bonne_reponse ? "✅" : "❌";
+          const statut = !q.choix
+            ? <Circle className="inline text-slate-400 size-4 align-[-3px]" aria-label="Sans réponse" />
+            : q.choix === q.bonne_reponse
+              ? <CircleCheck className="inline text-green-700 size-4 align-[-3px]" aria-label="Bonne réponse" />
+              : <CircleX className="inline text-red-600 size-4 align-[-3px]" aria-label="Réponse fausse" />;
           return (
             <article key={q.numero} className="space-y-2 rounded-xl bg-white p-4 shadow-sm">
               <p className="font-medium">{statut} Question {q.numero}. {q.enonce}</p>

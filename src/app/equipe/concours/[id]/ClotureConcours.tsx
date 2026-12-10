@@ -1,5 +1,6 @@
 "use client";
 
+import { Clock } from "lucide-react";
 import { useState, useTransition } from "react";
 import { cloreConcours, rouvrirConcours } from "@/app/actions/concours";
 
@@ -31,7 +32,7 @@ export default function ClotureConcours({ concoursId, clos, attente }: {
     : "rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-600 active:scale-95";
 
   if (enCours) return <span className="text-sm">{clos ? "Réouverture…" : "Clôture en cours…"}</span>;
-  if (!clos && attente) return <span className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">🕒 {attente}</span>;
+  if (!clos && attente) return <span className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600"><Clock className="mr-1 inline size-4 align-[-3px]" />{attente}</span>;
   if (erreur) return <span className="text-sm text-red-600">{erreur}</span>;
 
   return aConfirmer ? (

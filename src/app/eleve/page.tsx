@@ -1,3 +1,4 @@
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import pool from "@/lib/db";
@@ -34,20 +35,20 @@ export default async function AccueilEleve() {
   }));
 
   return (
-    <main className="min-h-screen bg-slate-100 p-6 text-slate-900">
+    <main className="flex-1 bg-slate-100 p-6 text-slate-900">
       <div className="mx-auto max-w-3xl space-y-6">
         <header className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold">Bonjour {res.rows[0]?.prenom}</h1>
+            <h1 className="text-3xl font-extrabold tracking-tight">Bonjour {res.rows[0]?.prenom}</h1>
             {blocs.length === 0 && <p className="text-sm text-slate-500">Aucun concours en cours</p>}
           </div>
           <form action={seDeconnecter}>
-            <button type="submit" className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm">Se déconnecter</button>
+            <button type="submit" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:border-slate-900"><LogOut className="size-4" />Se déconnecter</button>
           </form>
         </header>
 
         {prochaine && (
-          <section className="rounded-xl bg-white p-6 shadow">
+          <section className="rounded-xl bg-white p-6 shadow-sm">
             <p className="text-sm text-slate-500">Prochaine épreuve</p>
             <h2 className="text-xl font-semibold">{prochaine.matiere}</h2>
             <p className="text-sm">
@@ -81,7 +82,7 @@ export default async function AccueilEleve() {
                 <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Session de rattrapage</span>
               )}
             </h2>
-            <section className="overflow-hidden rounded-xl bg-white shadow">
+            <section className="overflow-hidden rounded-xl bg-white shadow-sm">
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-left text-slate-500">
                   <tr>
@@ -114,7 +115,7 @@ export default async function AccueilEleve() {
 
             {/* Moyenne et rang provisoires pour chaque école */}
             {resultats && (
-              <section className="rounded-xl bg-white p-6 shadow">
+              <section className="rounded-xl bg-white p-6 shadow-sm">
                 <h2 className="mb-1 text-lg font-semibold">Mon classement {clos ? "définitif" : "provisoire"} par école</h2>
                 {resultats.epreuvesRestantes > 0 ? (
                   <p className="text-sm text-slate-600">

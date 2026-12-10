@@ -28,14 +28,14 @@ export default async function PageQuestions({ params }: { params: Promise<{ id: 
   const ecarts = await questionsEnEcart(epreuve.id);
 
   return (
-    <main className="min-h-screen bg-slate-100 p-6 text-slate-900">
+    <main className="flex-1 bg-slate-100 p-6 text-slate-900">
       <div className="mx-auto max-w-4xl space-y-4">
         <FilAriane etapes={[
           { libelle: "Concours", href: "/equipe" },
           { libelle: epreuve.concours, href: `/equipe/concours/${id}` },
           { libelle: `Questions de ${epreuve.matiere}` },
         ]} />
-        <h1 className="text-2xl font-bold">Questions de {epreuve.matiere}</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Questions de {epreuve.matiere}</h1>
         <p className="text-sm text-slate-500">
           {verrouille
             ? "Concours clos ou copies déjà rendues : les questions sont en lecture seule."
