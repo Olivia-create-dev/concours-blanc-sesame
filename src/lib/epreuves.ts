@@ -48,7 +48,7 @@ export async function epreuvesDeLEleve(eleveId: number): Promise<EpreuveEleve[]>
      LEFT JOIN copies cp ON cp.epreuve_id = e.id AND cp.eleve_id = i.eleve_id
      LEFT JOIN creneaux crc ON crc.id = cp.creneau_id
      WHERE i.eleve_id = $1
-     ORDER BY c.id, m.ordre`,
+     ORDER BY c.id, e.ordre`,
     [eleveId]
   );
 

@@ -54,6 +54,7 @@ CREATE TABLE epreuves (
   id SERIAL PRIMARY KEY,
   concours_id INTEGER NOT NULL REFERENCES concours(id) ON DELETE CASCADE,
   matiere_id INTEGER NOT NULL REFERENCES matieres(id),
+  ordre SMALLINT NOT NULL, -- ordre de passage, propre à chaque concours
   duree_min INTEGER NOT NULL CHECK (duree_min > 0),
   nb_questions INTEGER NOT NULL CHECK (nb_questions > 0),
   points_bonne NUMERIC(4, 2) NOT NULL DEFAULT 1,

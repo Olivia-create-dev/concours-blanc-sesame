@@ -1,13 +1,40 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import type { PoolClient } from "pg";
 import pool from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { classementDuConcours } from "@/lib/resultats";
 import { finDesSessions } from "@/lib/verrou";
 
-// Crée un concours en brouillon en reprenant le précédent : épreuves, coefficients et horaires ; aucun élève inscrit
+// Les 6 matières de base du SESAME, avec les durées, nombres de questions et coefficients du cas pratique
+const MATIERES_DE_BASE = [
+  { nom: "Compétences digitales", duree: 20, questions: 20 },
+  { nom: "Enjeux contemporains", duree: 30, questions: 40 },
+  { nom: "Mathématiques", duree: 40, questions: 20 },
+  { nom: "Français", duree: 30, questions: 40 },
+  { nom: "Anglais", duree: 30, questions: 40 },
+  { nom: "Analyse documentaire", duree: 120, questions: 20 },
+];
+const COEFS_DE_BASE: Record<string, number[]> = {
+  "BBA ESSEC": [5, 5, 14, 7, 7, 10],
+  "BBA emlyon": [4, 6, 10, 7, 9, 9],
+  "BBA SKEMA": [5, 10, 5, 5, 10, 10],
+  "BBA NEOMA": [6, 8, 10, 8, 15, 8],
+};
+
+// Matière d'après son libellé : celle qui existe déjà, sinon une nouvelle
+async function matiereParNom(client: PoolClient, nom: string): Promise<number> {
+  const existante = (await client.query("SELECT id FROM matieres WHERE lower(nom) = lower($1)", [nom])).rows[0];
+  if (existante) return existante.id;
+  return (await client.query(
+    "INSERT INTO matieres (nom, ordre) VALUES ($1, (SELECT COALESCE(MAX(ordre), 0) + 1 FROM matieres)) RETURNING id",
+    [nom]
+  )).rows[0].id;
+}
+
+// Crée un concours en brouillon avec les 6 matières de base ; horaires repris du précédent, aucun élève inscrit
 export async function creerConcours() {
   const session = await getSession();
   if (!session || session.role !== "admin") redirect("/connexion");
@@ -26,15 +53,24 @@ export async function creerConcours() {
     );
     nouveauId = concours.rows[0].id;
 
-    if (precedent) {
-      // Épreuves : mêmes matières, durées et nombres de questions, sans questions (elles viendront de l'import)
+    // Épreuves et coefficients de base, sans questions (elles viendront de l'import)
+    const ecoles = (await client.query("SELECT id, nom FROM ecoles WHERE actif")).rows;
+    for (const [i, m] of MATIERES_DE_BASE.entries()) {
+      const matiereId = await matiereParNom(client, m.nom);
       await client.query(
-        `INSERT INTO epreuves (concours_id, matiere_id, duree_min, nb_questions, points_bonne, points_mauvaise)
-         SELECT $1, matiere_id, duree_min, nb_questions, points_bonne, points_mauvaise FROM epreuves WHERE concours_id = $2`,
-        [nouveauId, precedent.id]
+        "INSERT INTO epreuves (concours_id, matiere_id, ordre, duree_min, nb_questions) VALUES ($1, $2, $3, $4, $5)",
+        [nouveauId, matiereId, i + 1, m.duree, m.questions]
       );
+      for (const e of ecoles) {
+        await client.query(
+          "INSERT INTO coefficients (concours_id, ecole_id, matiere_id, coef) VALUES ($1, $2, $3, $4)",
+          [nouveauId, e.id, matiereId, COEFS_DE_BASE[e.nom]?.[i] ?? 1]
+        );
+      }
+    }
 
-      // Créneaux : mêmes heures, dans 7 jours (principale) et 14 jours (rattrapage)
+    // Créneaux : mêmes heures que le concours précédent, dans 7 jours (principale) et 14 jours (rattrapage)
+    if (precedent) {
       await client.query(
         `INSERT INTO creneaux (epreuve_id, session, debut)
          SELECT en.id, cr.session,
@@ -45,12 +81,20 @@ export async function creerConcours() {
          JOIN epreuves en ON en.matiere_id = ea.matiere_id AND en.concours_id = $1`,
         [nouveauId, precedent.id]
       );
-
-      await client.query(
-        `INSERT INTO coefficients (concours_id, ecole_id, matiere_id, coef)
-         SELECT $1, ecole_id, matiere_id, coef FROM coefficients WHERE concours_id = $2`,
-        [nouveauId, precedent.id]
-      );
+    }
+    // Une matière absente du concours précédent reçoit un horaire provisoire, après la dernière épreuve
+    for (const ep of (await client.query("SELECT id FROM epreuves WHERE concours_id = $1 ORDER BY ordre", [nouveauId])).rows) {
+      for (const s of ["principale", "rattrapage"]) {
+        await client.query(
+          `INSERT INTO creneaux (epreuve_id, session, debut)
+           SELECT $1, $2, COALESCE(MAX(cr.debut + e.duree_min * interval '1 minute'),
+                                   date_trunc('day', now()) + CASE $2 WHEN 'principale' THEN interval '7 days 9 hours' ELSE interval '14 days 9 hours' END)
+           FROM creneaux cr JOIN epreuves e ON e.id = cr.epreuve_id
+           WHERE e.concours_id = $3 AND cr.session = $2
+           ON CONFLICT (epreuve_id, session) DO NOTHING`,
+          [ep.id, s, nouveauId]
+        );
+      }
     }
 
     await client.query(
@@ -159,7 +203,7 @@ export async function publierConcours(formData: FormData): Promise<{ erreurs?: s
             (SELECT COUNT(*) FROM questions q WHERE q.epreuve_id = e.id AND q.bonne_reponse IS NOT NULL) AS nb_corrigees,
             (SELECT cr.debut FROM creneaux cr WHERE cr.epreuve_id = e.id AND cr.session = 'principale') AS debut, e.duree_min
      FROM epreuves e JOIN matieres m ON m.id = e.matiere_id
-     WHERE e.concours_id = $1 ORDER BY m.ordre`,
+     WHERE e.concours_id = $1 ORDER BY e.ordre`,
     [concoursId]
   )).rows;
 
@@ -230,4 +274,171 @@ export async function renommerConcours(_etat: { erreur?: string; ok?: boolean } 
   );
   revalidatePath(`/equipe/concours/${concoursId}`);
   return { ok: true };
+}
+
+export type EtatMatiere = { ok?: boolean; message?: string } | undefined;
+
+// Paramètres d'une matière saisis par l'équipe : libellé, durée et nombre de questions
+function lireMatiere(formData: FormData) {
+  const nom = String(formData.get("nom") ?? "").trim();
+  const duree = Number(formData.get("duree"));
+  const nbQuestions = Number(formData.get("nbQuestions"));
+  if (nom.length < 2 || nom.length > 100) return { erreur: "Le libellé doit faire entre 2 et 100 caractères." };
+  if (!Number.isInteger(duree) || duree < 1 || duree > 600) return { erreur: "Durée : un nombre entier de minutes entre 1 et 600." };
+  if (!Number.isInteger(nbQuestions) || nbQuestions < 1 || nbQuestions > 200) return { erreur: "Nombre de questions : un entier entre 1 et 200." };
+  return { nom, duree, nbQuestions };
+}
+
+// Les matières ne se modifient que sur un brouillon : une fois publié, plus rien ne bouge
+async function brouillonOuErreur(concoursId: number) {
+  const c = (await pool.query("SELECT statut FROM concours WHERE id = $1", [concoursId])).rows[0];
+  if (!c) return "Concours introuvable.";
+  if (c.statut !== "brouillon") return "Concours publié : les matières ne peuvent plus être modifiées.";
+  return null;
+}
+
+// Ajoute une matière au concours : libellé, durée, nombre de questions, coefficient par école ; elle passe en dernier
+export async function ajouterMatiere(_etat: EtatMatiere, formData: FormData): Promise<EtatMatiere> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") redirect("/connexion");
+  const concoursId = Number(formData.get("concoursId"));
+  const refus = await brouillonOuErreur(concoursId);
+  if (refus) return { ok: false, message: refus };
+
+  const m = lireMatiere(formData);
+  if ("erreur" in m) return { ok: false, message: m.erreur };
+  const ecoles = (await pool.query("SELECT id, nom FROM ecoles WHERE actif ORDER BY id")).rows;
+  const coefs: { ecoleId: number; coef: number }[] = [];
+  for (const e of ecoles) {
+    const coef = Number(formData.get(`coef_${e.id}`));
+    if (!Number.isInteger(coef) || coef < 0 || coef > 50) return { ok: false, message: `${e.nom} : coefficient entier entre 0 et 50 attendu.` };
+    coefs.push({ ecoleId: e.id, coef });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const matiere = { id: await matiereParNom(client, m.nom) };
+    const deja = await client.query("SELECT 1 FROM epreuves WHERE concours_id = $1 AND matiere_id = $2", [concoursId, matiere.id]);
+    if (deja.rowCount) {
+      await client.query("ROLLBACK");
+      return { ok: false, message: "Cette matière fait déjà partie du concours." };
+    }
+    const epreuve = (await client.query(
+      `INSERT INTO epreuves (concours_id, matiere_id, ordre, duree_min, nb_questions)
+       VALUES ($1, $2, (SELECT COALESCE(MAX(ordre), 0) + 1 FROM epreuves WHERE concours_id = $1), $3, $4) RETURNING id`,
+      [concoursId, matiere.id, m.duree, m.nbQuestions]
+    )).rows[0];
+    // Horaires par défaut : juste après la dernière épreuve de chaque session, à ajuster ensuite
+    for (const s of ["principale", "rattrapage"]) {
+      await client.query(
+        `INSERT INTO creneaux (epreuve_id, session, debut)
+         SELECT $1, $2, COALESCE(MAX(cr.debut + e.duree_min * interval '1 minute'), date_trunc('minute', now()) + interval '7 days')
+         FROM creneaux cr JOIN epreuves e ON e.id = cr.epreuve_id
+         WHERE e.concours_id = $3 AND cr.session = $2 AND e.id <> $1`,
+        [epreuve.id, s, concoursId]
+      );
+    }
+    for (const c of coefs) {
+      await client.query(
+        "INSERT INTO coefficients (concours_id, ecole_id, matiere_id, coef) VALUES ($1, $2, $3, $4)",
+        [concoursId, c.ecoleId, matiere.id, c.coef]
+      );
+    }
+    await client.query(
+      "INSERT INTO journal (user_id, concours_id, action, cible, valeur_apres) VALUES ($1, $2, 'ajout_matiere', $3, $4)",
+      [session.userId, concoursId, m.nom, `${m.duree} min, ${m.nbQuestions} questions, coefficients ${coefs.map((c) => c.coef).join(" / ")}`]
+    );
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    return { ok: false, message: "Erreur pendant l'enregistrement : rien n'a été modifié." };
+  } finally {
+    client.release();
+  }
+  revalidatePath(`/equipe/concours/${concoursId}`);
+  return { ok: true, message: `${m.nom} ajoutée en dernière position. Réglez son horaire, puis importez son sujet et son corrigé.` };
+}
+
+// Modifie le libellé, la durée ou le nombre de questions d'une matière du concours
+export async function modifierMatiere(_etat: EtatMatiere, formData: FormData): Promise<EtatMatiere> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") redirect("/connexion");
+  const concoursId = Number(formData.get("concoursId"));
+  const epreuveId = Number(formData.get("epreuveId"));
+  const refus = await brouillonOuErreur(concoursId);
+  if (refus) return { ok: false, message: refus };
+  const m = lireMatiere(formData);
+  if ("erreur" in m) return { ok: false, message: m.erreur };
+
+  const avant = (await pool.query(
+    `SELECT e.matiere_id, e.duree_min, e.nb_questions, ma.nom FROM epreuves e JOIN matieres ma ON ma.id = e.matiere_id
+     WHERE e.id = $1 AND e.concours_id = $2`,
+    [epreuveId, concoursId]
+  )).rows[0];
+  if (!avant) return { ok: false, message: "Matière introuvable dans ce concours." };
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("UPDATE epreuves SET duree_min = $2, nb_questions = $3 WHERE id = $1", [epreuveId, m.duree, m.nbQuestions]);
+
+    // Renommage propre à ce concours : les autres concours gardent leur libellé
+    if (m.nom !== avant.nom) {
+      const autres = await client.query("SELECT 1 FROM epreuves WHERE matiere_id = $1 AND concours_id <> $2", [avant.matiere_id, concoursId]);
+      const homonyme = (await client.query("SELECT id FROM matieres WHERE lower(nom) = lower($1) AND id <> $2", [m.nom, avant.matiere_id])).rows[0];
+      if (!autres.rowCount && !homonyme) {
+        await client.query("UPDATE matieres SET nom = $2 WHERE id = $1", [avant.matiere_id, m.nom]);
+      } else {
+        const nouvelleId = await matiereParNom(client, m.nom);
+        const dejaLa = await client.query("SELECT 1 FROM epreuves WHERE concours_id = $1 AND matiere_id = $2", [concoursId, nouvelleId]);
+        if (dejaLa.rowCount) throw new Error("libelle_pris");
+        await client.query("UPDATE epreuves SET matiere_id = $2 WHERE id = $1", [epreuveId, nouvelleId]);
+        await client.query("UPDATE coefficients SET matiere_id = $3 WHERE concours_id = $1 AND matiere_id = $2", [concoursId, avant.matiere_id, nouvelleId]);
+      }
+    }
+    await client.query(
+      "INSERT INTO journal (user_id, concours_id, action, cible, valeur_avant, valeur_apres) VALUES ($1, $2, 'modification_matiere', $3, $4, $5)",
+      [session.userId, concoursId, m.nom, `${avant.nom}, ${avant.duree_min} min, ${avant.nb_questions} questions`, `${m.nom}, ${m.duree} min, ${m.nbQuestions} questions`]
+    );
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    if (err instanceof Error && err.message === "libelle_pris") return { ok: false, message: "Ce libellé est déjà utilisé par une autre matière de ce concours." };
+    console.error(err);
+    return { ok: false, message: "Erreur pendant l'enregistrement : rien n'a été modifié." };
+  } finally {
+    client.release();
+  }
+  revalidatePath(`/equipe/concours/${concoursId}`);
+  return { ok: true, message: "Matière modifiée." };
+}
+
+// Retire une matière du concours, avec son sujet, son corrigé, ses horaires et ses coefficients
+export async function supprimerMatiere(formData: FormData): Promise<{ erreur?: string }> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") redirect("/connexion");
+  const concoursId = Number(formData.get("concoursId"));
+  const epreuveId = Number(formData.get("epreuveId"));
+  const refus = await brouillonOuErreur(concoursId);
+  if (refus) return { erreur: refus };
+
+  const nb = Number((await pool.query("SELECT COUNT(*) AS n FROM epreuves WHERE concours_id = $1", [concoursId])).rows[0].n);
+  if (nb <= 1) return { erreur: "Un concours garde au moins une matière." };
+  const ep = (await pool.query(
+    "SELECT e.matiere_id, m.nom FROM epreuves e JOIN matieres m ON m.id = e.matiere_id WHERE e.id = $1 AND e.concours_id = $2",
+    [epreuveId, concoursId]
+  )).rows[0];
+  if (!ep) return { erreur: "Matière introuvable dans ce concours." };
+
+  // Questions, imports, horaires partent avec l'épreuve ; les coefficients sont retirés à part
+  await pool.query("DELETE FROM coefficients WHERE concours_id = $1 AND matiere_id = $2", [concoursId, ep.matiere_id]);
+  await pool.query("DELETE FROM epreuves WHERE id = $1", [epreuveId]);
+  await pool.query(
+    "INSERT INTO journal (user_id, concours_id, action, cible, valeur_avant) VALUES ($1, $2, 'suppression_matiere', $3, 'dans le concours')",
+    [session.userId, concoursId, ep.nom]
+  );
+  revalidatePath(`/equipe/concours/${concoursId}`);
+  return {};
 }

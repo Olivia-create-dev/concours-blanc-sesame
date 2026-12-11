@@ -45,7 +45,7 @@ export async function classementDuConcours(concoursId: number) {
 
   const matieres = (await pool.query(
     `SELECT m.id, m.nom FROM epreuves e JOIN matieres m ON m.id = e.matiere_id
-     WHERE e.concours_id = $1 ORDER BY m.ordre`,
+     WHERE e.concours_id = $1 ORDER BY e.ordre`,
     [concoursId]
   )).rows as { id: number; nom: string }[];
 
@@ -123,7 +123,7 @@ export async function resultatsDefinitifs(concoursId: number, eleveId: number) {
     `SELECT m.id AS matiere_id, m.nom AS matiere, rn.note
      FROM epreuves e JOIN matieres m ON m.id = e.matiere_id
      LEFT JOIN resultats_notes rn ON rn.concours_id = e.concours_id AND rn.matiere_id = m.id AND rn.eleve_id = $2
-     WHERE e.concours_id = $1 ORDER BY m.ordre`,
+     WHERE e.concours_id = $1 ORDER BY e.ordre`,
     [concoursId, eleveId]
   )).rows;
 

@@ -19,6 +19,7 @@ import AjoutEleve from "./AjoutEleve";
 import SupprimerConcours from "./SupprimerConcours";
 import Participants from "./Participants";
 import ImportEleves from "./ImportEleves";
+import Matieres from "./Matieres";
 import { BoutonExplications } from "./import/[importId]/ValidationExplications";
 
 // Laisse le temps à l'IA de lire un PDF (en secondes)
@@ -54,6 +55,9 @@ const ACTIONS: Record<string, string> = {
   nouveau_code_eleve: "Nouveau code d'accès",
   modification_eleve: "Élève modifié",
   retrait_eleve: "Élève retiré du concours",
+  ajout_matiere: "Matière ajoutée",
+  modification_matiere: "Matière modifiée",
+  suppression_matiere: "Matière supprimée",
   import_eleves: "Liste d'élèves importée",
 };
 
@@ -96,13 +100,13 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
      JOIN matieres m ON m.id = e.matiere_id
      JOIN creneaux cr ON cr.epreuve_id = e.id
      WHERE e.concours_id = $1
-     ORDER BY m.ordre, cr.session`,
+     ORDER BY e.ordre, cr.session`,
     [concoursId]
   )).rows;
 
   // Préparation des épreuves : questions, fichiers validés et imports en attente
   const preparation = (await pool.query(
-    `SELECT e.id, m.nom AS matiere, e.nb_questions,
+    `SELECT e.id, m.nom AS matiere, e.nb_questions, e.duree_min,
             (SELECT COUNT(*) FROM questions q WHERE q.epreuve_id = e.id) AS nb_validees,
             (SELECT COUNT(*) FROM questions q WHERE q.epreuve_id = e.id AND q.bonne_reponse IS NOT NULL) AS nb_corrigees,
             (SELECT COUNT(*) FROM questions q WHERE q.epreuve_id = e.id AND q.bonne_reponse IS NOT NULL
@@ -115,7 +119,7 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
             (SELECT i.id FROM imports_ia i WHERE i.epreuve_id = e.id AND i.statut = 'a_valider'
              ORDER BY i.id DESC LIMIT 1) AS import_attente
      FROM epreuves e JOIN matieres m ON m.id = e.matiere_id
-     WHERE e.concours_id = $1 ORDER BY m.ordre`,
+     WHERE e.concours_id = $1 ORDER BY e.ordre`,
     [concoursId]
   )).rows;
 
@@ -218,18 +222,21 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
     }
   });
   const etapes = [
-    { titre: "Sujets", ok: sansSujet.length === 0, detail: sansSujet.length ? `à importer : ${sansSujet.join(", ")}` : "les 6 épreuves sont prêtes" },
-    { titre: "Corrigés", ok: sansCorrige.length === 0, detail: sansCorrige.length ? `à importer : ${sansCorrige.join(", ")}` : "les 6 corrigés sont validés" },
+    { titre: "Sujets", ok: sansSujet.length === 0, detail: sansSujet.length ? `à importer : ${sansSujet.join(", ")}` : `les ${preparation.length} épreuves sont prêtes` },
+    { titre: "Corrigés", ok: sansCorrige.length === 0, detail: sansCorrige.length ? `à importer : ${sansCorrige.join(", ")}` : `les ${preparation.length} corrigés sont validés` },
     { titre: "Horaires de la session principale", ok: problemesHoraires.length === 0, detail: problemesHoraires.length ? problemesHoraires.join(" ; ") : "à venir et dans l'ordre des épreuves" },
     { titre: "Participants", ok: eleves.length > 0, detail: eleves.length ? `${eleves.length} élèves inscrits` : "importez une liste ou ajoutez des élèves" },
   ];
+
+  // Écoles proposées dans le formulaire d'ajout d'une matière
+  const ecolesActives = (await pool.query("SELECT id, nom FROM ecoles WHERE actif ORDER BY id")).rows as { id: number; nom: string }[];
 
   // Les trois grandes étapes de la navigation ; l'étape en cours en anthracite, les autres en blanc
   const ACTIVE = "border-slate-900 bg-slate-900 text-white shadow-sm";
   const INACTIVE = "border-slate-200 bg-white text-slate-700";
   const etapesNav = [
     { nom: "Préparation", active: brouillon, plein: ACTIVE, contour: INACTIVE,
-      liens: [{ libelle: "Épreuves (PDF)", cible: "preparation" }, { libelle: "Horaires", cible: "horaires" },
+      liens: [{ libelle: "Matières", cible: "matieres" }, { libelle: "Épreuves (PDF)", cible: "preparation" }, { libelle: "Horaires", cible: "horaires" },
         { libelle: "Participants", cible: "participants" }, { libelle: "Coefficients", cible: "coefficients" }] },
     { nom: "Suivi", active: !brouillon && !clos, plein: ACTIVE, contour: INACTIVE,
       liens: [{ libelle: "Copies rendues", cible: "horaires" },
@@ -372,6 +379,14 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
                 eleves={eleves.map((e) => ({ id: e.id, prenom: e.prenom, nom: e.nom, email: e.email, session: e.session, aCompose: e.a_compose }))} />
             </section>
     ),
+    // Matières du concours : ajout, modification et suppression tant que le concours est en brouillon
+    matieres: (
+            <section className="overflow-hidden rounded-xl bg-white shadow-sm">
+              <h2 className="p-4 text-lg font-semibold">Matières ({preparation.length})</h2>
+              <Matieres concoursId={concoursId} ecoles={ecolesActives} verrouille={!brouillon}
+                matieres={preparation.map((p) => ({ epreuveId: p.id, nom: p.matiere, duree: p.duree_min, nbQuestions: p.nb_questions }))} />
+            </section>
+    ),
     coefficients: (
             <section className="overflow-x-auto rounded-xl bg-white shadow-sm">
               <h2 className="p-4 text-lg font-semibold">Coefficients par école</h2>
@@ -464,10 +479,10 @@ export default async function TableauDeBord({ params }: { params: Promise<{ id: 
     ),
   };
   const ordre = brouillon
-    ? ["preparation", "horaires", "participants", "coefficients", "notes", "journal"]
+    ? ["matieres", "preparation", "horaires", "participants", "coefficients", "notes", "journal"]
     : clos
-      ? ["notes", "journal", "horaires", "participants", "coefficients", "preparation"]
-      : ["horaires", "notes", "participants", "coefficients", "preparation", "journal"];
+      ? ["notes", "journal", "horaires", "participants", "coefficients", "preparation", "matieres"]
+      : ["horaires", "notes", "participants", "coefficients", "preparation", "matieres", "journal"];
 
   return (
     <main className="flex-1 bg-slate-100 p-6 text-slate-900">

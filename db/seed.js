@@ -94,8 +94,8 @@ async function seed() {
     // Épreuves, créneaux, textes partagés et questions
     for (const [m, matiere] of questionsDemo.entries()) {
       const epreuve = await client.query(
-        "INSERT INTO epreuves (concours_id, matiere_id, duree_min, nb_questions, statut) VALUES ($1, $2, $3, $4, 'valide') RETURNING id",
-        [concoursId, matiereIds[m], matiere.duree_min, matiere.nb_questions]
+        "INSERT INTO epreuves (concours_id, matiere_id, ordre, duree_min, nb_questions, statut) VALUES ($1, $2, $3, $4, $5, 'valide') RETURNING id",
+        [concoursId, matiereIds[m], m + 1, matiere.duree_min, matiere.nb_questions]
       );
       const epreuveId = epreuve.rows[0].id;
 
