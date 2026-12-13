@@ -87,10 +87,10 @@ export async function creerConcours() {
       for (const s of ["principale", "rattrapage"]) {
         await client.query(
           `INSERT INTO creneaux (epreuve_id, session, debut)
-           SELECT $1, $2, COALESCE(MAX(cr.debut + e.duree_min * interval '1 minute'),
-                                   date_trunc('day', now()) + CASE $2 WHEN 'principale' THEN interval '7 days 9 hours' ELSE interval '14 days 9 hours' END)
+           SELECT $1::int, $2::varchar, COALESCE(MAX(cr.debut + e.duree_min * interval '1 minute'),
+                                   date_trunc('day', now()) + CASE $2::varchar WHEN 'principale' THEN interval '7 days 9 hours' ELSE interval '14 days 9 hours' END)
            FROM creneaux cr JOIN epreuves e ON e.id = cr.epreuve_id
-           WHERE e.concours_id = $3 AND cr.session = $2
+           WHERE e.concours_id = $3::int AND cr.session = $2::varchar
            ON CONFLICT (epreuve_id, session) DO NOTHING`,
           [ep.id, s, nouveauId]
         );
@@ -333,9 +333,9 @@ export async function ajouterMatiere(_etat: EtatMatiere, formData: FormData): Pr
     for (const s of ["principale", "rattrapage"]) {
       await client.query(
         `INSERT INTO creneaux (epreuve_id, session, debut)
-         SELECT $1, $2, COALESCE(MAX(cr.debut + e.duree_min * interval '1 minute'), date_trunc('minute', now()) + interval '7 days')
+         SELECT $1::int, $2::varchar, COALESCE(MAX(cr.debut + e.duree_min * interval '1 minute'), date_trunc('minute', now()) + interval '7 days')
          FROM creneaux cr JOIN epreuves e ON e.id = cr.epreuve_id
-         WHERE e.concours_id = $3 AND cr.session = $2 AND e.id <> $1`,
+         WHERE e.concours_id = $3::int AND cr.session = $2::varchar AND e.id <> $1::int`,
         [epreuve.id, s, concoursId]
       );
     }
