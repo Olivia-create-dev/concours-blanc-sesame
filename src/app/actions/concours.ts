@@ -35,6 +35,9 @@ async function matiereParNom(client: PoolClient, nom: string): Promise<number> {
 }
 
 // Crée un concours en brouillon avec les 6 matières de base ; horaires repris du précédent, aucun élève inscrit
+// Écart minimal entre deux épreuves d'une même session
+const ECART_EPREUVES_MS = 30 * 60_000;
+
 export async function creerConcours() {
   const session = await getSession();
   if (!session || session.role !== "admin") redirect("/connexion");
@@ -87,13 +90,31 @@ export async function creerConcours() {
       for (const s of ["principale", "rattrapage"]) {
         await client.query(
           `INSERT INTO creneaux (epreuve_id, session, debut)
-           SELECT $1::int, $2::varchar, COALESCE(MAX(cr.debut + e.duree_min * interval '1 minute'),
+           SELECT $1::int, $2::varchar, COALESCE(MAX(cr.debut + e.duree_min * interval '1 minute' + interval '30 minutes'),
                                    date_trunc('day', now()) + CASE $2::varchar WHEN 'principale' THEN interval '7 days 9 hours' ELSE interval '14 days 9 hours' END)
            FROM creneaux cr JOIN epreuves e ON e.id = cr.epreuve_id
            WHERE e.concours_id = $3::int AND cr.session = $2::varchar
            ON CONFLICT (epreuve_id, session) DO NOTHING`,
           [ep.id, s, nouveauId]
         );
+      }
+    }
+
+    // Aucun chevauchement au départ : chaque épreuve commence au moins 30 min après la fin de la précédente
+    for (const s of ["principale", "rattrapage"]) {
+      const creneaux = (await client.query(
+        `SELECT cr.id, cr.debut, e.duree_min FROM creneaux cr JOIN epreuves e ON e.id = cr.epreuve_id
+         WHERE e.concours_id = $1::int AND cr.session = $2::varchar ORDER BY e.ordre`,
+        [nouveauId, s]
+      )).rows;
+      let finPrecedente: number | null = null;
+      for (const c of creneaux) {
+        let debut = new Date(c.debut).getTime();
+        if (finPrecedente !== null && debut < finPrecedente + ECART_EPREUVES_MS) {
+          debut = finPrecedente + ECART_EPREUVES_MS;
+          await client.query("UPDATE creneaux SET debut = $1 WHERE id = $2", [new Date(debut), c.id]);
+        }
+        finPrecedente = debut + c.duree_min * 60_000;
       }
     }
 
@@ -333,7 +354,7 @@ export async function ajouterMatiere(_etat: EtatMatiere, formData: FormData): Pr
     for (const s of ["principale", "rattrapage"]) {
       await client.query(
         `INSERT INTO creneaux (epreuve_id, session, debut)
-         SELECT $1::int, $2::varchar, COALESCE(MAX(cr.debut + e.duree_min * interval '1 minute'), date_trunc('minute', now()) + interval '7 days')
+         SELECT $1::int, $2::varchar, COALESCE(MAX(cr.debut + e.duree_min * interval '1 minute' + interval '30 minutes'), date_trunc('minute', now()) + interval '7 days')
          FROM creneaux cr JOIN epreuves e ON e.id = cr.epreuve_id
          WHERE e.concours_id = $3::int AND cr.session = $2::varchar AND e.id <> $1::int`,
         [epreuve.id, s, concoursId]
